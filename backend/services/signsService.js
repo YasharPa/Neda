@@ -1,23 +1,16 @@
-import { supabase } from "../lib/supabase.js";
 import HttpError from "../lib/HttpError.js";
+import paginate from "../lib/paginate.js";
 
-export const getSignsPage = async (page, limit) => {
-  const from = (page - 1) * limit;
-
-  const { data, error, count } = await supabase
+export const getSignsPage = async (supabase, pagination) => {
+  const query = supabase
     .from("road_signs")
     .select("*", { count: "exact" })
-    .order("sign_code", { ascending: true })
-    .range(from, from + limit - 1);
+    .order("sign_code", { ascending: true });
 
-  if (error) {
-    throw error;
-  }
-
-  return { data, count, hasMore: count > from + limit };
+  return paginate(query, pagination);
 };
 
-export const getSignByCode = async (code) => {
+export const getSignByCode = async (supabase, code) => {
   const { data, error } = await supabase
     .from("road_signs")
     .select("*")

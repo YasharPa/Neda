@@ -8,21 +8,9 @@ import {
 } from "../services/wordsService.js";
 
 export const listWords = async (req, res) => {
-  const page = parseInt(req.query.page) || 1;
-  const limit = parseInt(req.query.limit) || 4;
-  const { data, count, hasMore } = await getWordsPage(
-    req.supabase,
-    page,
-    limit,
-  );
+  const result = await getWordsPage(req.supabase, req.pagination);
 
-  res.json({
-    data: data,
-    page: page,
-    limit: limit,
-    total: count,
-    hasMore: hasMore,
-  });
+  res.json(result);
 };
 
 export const getWord = async (req, res) => {
