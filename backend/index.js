@@ -6,6 +6,8 @@ import logger from "./middleware/logger.js";
 import error from "./middleware/error.js";
 import requireAuth from "./middleware/requireAuth.js";
 import drivingRouter from "./routes/driving.js";
+import packsRouter from "./routes/packs.js";
+import HttpError from "./lib/HttpError.js";
 
 const app = express();
 const PORT = process.env.PORT ?? 3000;
@@ -20,33 +22,21 @@ app.use(
 app.use(logger);
 app.use(express.json());
 
-app.get("/api/time", (req, res) => {
-  const now = new Date();
-  res.json({ time: now.toISOString() });
-});
-
 app.get("/api/health", (req, res) => {
   res.json({ status: "ok", uptime: process.uptime() });
 });
 
 app.use("/api/signs", signsRouter);
+app.use("/api/packs", packsRouter);
 app.use("/api/words", requireAuth, wordsRouter);
 app.use("/api/driving", requireAuth, drivingRouter);
-
-app.get("/api/boom", (req, res) => {
-  throw new Error("bad");
-});
-
-app.post("/api/echo", (req, res) => {
-  res.json({ received: req.body });
-});
 
 app.get("/api/me", requireAuth, (req, res) => {
   res.json({ id: req.user.id, email: req.user.email });
 });
 
-app.use((req, res) => {
-  res.status(404).json({ error: "Not found" });
+app.use(() => {
+  throw new HttpError(404, "Not found");
 });
 app.use(error);
 

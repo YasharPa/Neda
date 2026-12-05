@@ -14,6 +14,8 @@ const EMPTY_STATS = {
 export function useVocabulary() {
   const [words, setWords] = useState([]);
   const [loading, setLoading] = useState(true);
+  // true כשטעינת המילים נכשלה - כדי לא להציג "אין לך מילים" בטעות
+  const [loadFailed, setLoadFailed] = useState(false);
   const [updating, setUpdating] = useState(null);
   const [stats, setStats] = useState(EMPTY_STATS);
 
@@ -25,6 +27,7 @@ export function useVocabulary() {
     } else {
       setWords([]);
       setStats(EMPTY_STATS);
+      setLoadFailed(false);
       setLoading(false);
     }
   }, [user]);
@@ -32,17 +35,14 @@ export function useVocabulary() {
   // פונקציה לטעינת כל המילים
   const fetchWords = async () => {
     setLoading(true);
+    setLoadFailed(false);
     try {
-      const { data: wordsData, error: wordsError } =
-        await vocabularyAPI.getAll();
+      // getAll זורקת שגיאה כשהטעינה נכשלת (לא מחזירה error), לכן הכישלון מטופל ב-catch
+      const { data: wordsData } = await vocabularyAPI.getAll();
+      setWords(wordsData);
+
       const { data: statsData, error: statsError } =
         await vocabularyAPI.getStats();
-
-      if (wordsError) {
-        console.error("Error fetching words:", wordsError);
-      } else {
-        setWords(wordsData);
-      }
 
       if (statsError) {
         console.error("Error fetching stats:", statsError);
@@ -51,6 +51,7 @@ export function useVocabulary() {
       }
     } catch (error) {
       console.error("Error in fetchWords:", error);
+      setLoadFailed(true);
     } finally {
       setLoading(false);
     }
@@ -183,6 +184,7 @@ export function useVocabulary() {
     // State
     words,
     loading,
+    loadFailed,
     updating,
     stats,
 

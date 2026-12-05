@@ -1,18 +1,13 @@
 import HttpError from "../lib/HttpError.js";
+import paginate from "../lib/paginate.js";
 
-export const getWordsPage = async (supabase, page, limit) => {
-  const from = (page - 1) * limit;
-  const { data, error, count } = await supabase
+export const getWordsPage = async (supabase, pagination) => {
+  const query = supabase
     .from("user_words")
     .select("*", { count: "exact" })
-    .order("created_at", { ascending: true })
-    .range(from, from + limit - 1);
+    .order("created_at", { ascending: true });
 
-  if (error) {
-    throw error;
-  }
-
-  return { data: data, count: count, hasMore: count > from + limit };
+  return paginate(query, pagination);
 };
 
 export const getWordById = async (supabase, id) => {
