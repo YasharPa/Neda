@@ -92,6 +92,7 @@ const VocabularyPage = ({ translate, language, onLogin }) => {
   const {
     words,
     loading,
+    loadFailed,
     updating,
     stats,
     updateWordDifficulty,
@@ -198,7 +199,7 @@ const VocabularyPage = ({ translate, language, onLogin }) => {
   }
 
   // משתמש מחובר בלי מילים בכלל - מציגים את החבילות ישר בדף
-  const isEmpty = !loading && words.length === 0;
+  const isEmpty = !loading && !loadFailed && words.length === 0;
 
   const renderCard = (word, showButtons = false) => (
     <WordCard

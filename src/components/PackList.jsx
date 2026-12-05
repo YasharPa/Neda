@@ -1,25 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { packsAPI } from "../lib/supabaseClient";
-
-// ספינר קטן לטעינה בתוך כרטיס או חלון
-export const SmallSpinner = () => (
-  <div className="flex justify-center p-8">
-    <div className="w-10 h-10 border-4 border-slate-200 dark:border-slate-800 border-t-brand-500 rounded-full animate-spin"></div>
-  </div>
-);
-
-// שגיאת טעינה: טקסט אדום וכפתור "נסה שוב"
-export const LoadError = ({ message, onRetry, translate }) => (
-  <div className="flex flex-col items-center gap-3 p-6">
-    <p className="m-0 text-center text-red-600 dark:text-red-400">{message}</p>
-    <button
-      onClick={onRetry}
-      className="bg-brand-600 text-white rounded-xl py-2 px-6 font-bold hover:bg-brand-500 transition-colors"
-    >
-      {translate?.errors?.tryAgain || "נסה שוב"}
-    </button>
-  </div>
-);
+import LoadError from "./LoadError";
+import SmallSpinner from "./SmallSpinner";
 
 // מחליף {count} בטקסט במספר
 const withCount = (text, count) => text.replace("{count}", count);

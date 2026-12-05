@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { packsAPI } from "../lib/supabaseClient";
-import { LoadError, SmallSpinner } from "./PackList";
+import LoadError from "./LoadError";
+import SmallSpinner from "./SmallSpinner";
 
 // תצוגה מקדימה של חבילה: הפריטים שלה לפי הסדר. עובדת גם לאורחים
 const PackPreview = ({ pack, translate, language }) => {
