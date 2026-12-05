@@ -31,7 +31,9 @@
     "easy": "קל",
     "medium": "בינוני",
     "hard": "קשה",
-    "unclassified": "לא מסווג"
+    "unclassified": "לא מסווג",
+    "category": "קטגוריה",
+    "allCategories": "כל הקטגוריות"
   },
   "dropZone": {
     "message": "שחרר כאן לשינוי רמת הקושי"
@@ -103,7 +105,15 @@
     "loadError": "לא הצלחנו לטעון את החבילות",
     "previewLoadError": "לא הצלחנו לטעון את החבילה",
     "back": "חזרה לחבילות",
-    "close": "סגור"
+    "close": "סגור",
+    "addButton": "הוסף למילים שלי",
+    "adding": "מוסיף...",
+    "loginToAdd": "התחברו כדי להוסיף",
+    "alreadyHave": "כבר יש לך",
+    "allOwned": "כל הפריטים כבר במילים שלך",
+    "missingCount": "{count} פריטים יתווספו",
+    "addResult": "נוספו {added} מילים, {skipped} כבר היו אצלך",
+    "addError": "לא הצלחנו להוסיף את החבילה. נסו שוב."
   },
   "addWordForm": {
     "title": "הוספת מילה חדשה",

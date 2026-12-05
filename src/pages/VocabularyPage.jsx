@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import {
   DndContext,
   DragOverlay,
@@ -102,15 +102,14 @@ const VocabularyPage = ({ translate, language, onLogin }) => {
     addWord,
     updateWord,
     deleteWord,
-    getWordsByDifficulty,
-    getUnclassifiedWords,
     getProgressPercentage,
   } = useVocabulary();
 
   const [showAddForm, setShowAddForm] = useState(false);
   const [editingWord, setEditingWord] = useState(null);
   const [activeWord, setActiveWord] = useState(null);
-  const [filter, setFilter] = useState("all"); 
+  const [filter, setFilter] = useState("all");
+  const [category, setCategory] = useState("all");
   // null = חלון החבילות סגור; { initialPack } = פתוח (initialPack null = על הרשימה)
   const [packsModal, setPacksModal] = useState(null);
   const closePacks = useCallback(() => setPacksModal(null), []);
@@ -158,17 +157,41 @@ const VocabularyPage = ({ translate, language, onLogin }) => {
   };
   const handleDeleteWord = (id) => deleteWord(id);
 
-  const filteredUnclassified = filter === "all" || filter === null ? getUnclassifiedWords() : [];
-  const filteredEasy = filter === "all" || filter === "easy" ? getWordsByDifficulty("easy") : [];
-  const filteredMedium = filter === "all" || filter === "medium" ? getWordsByDifficulty("medium") : [];
-  const filteredHard = filter === "all" || filter === "hard" ? getWordsByDifficulty("hard") : [];
+  // הקטגוריות שיש למילים (למשל שם החבילה שממנה נוספו), עם מספר המילים בכל אחת
+  const categories = useMemo(() => {
+    const byName = new Map();
+    for (const word of words) {
+      if (!word.category) continue;
+      byName.set(word.category, (byName.get(word.category) ?? 0) + 1);
+    }
+    return [...byName]
+      .map(([name, count]) => ({ name, count }))
+      .sort((a, b) => a.name.localeCompare(b.name, "he"));
+  }, [words]);
+
+  // אם הקטגוריה שנבחרה נעלמה (כל המילים שלה נמחקו) - חוזרים ל"כל הקטגוריות"
+  const activeCategory = categories.some((c) => c.name === category) ? category : "all";
+  const categoryWords =
+    activeCategory === "all" ? words : words.filter((w) => w.category === activeCategory);
+  const byDifficulty = (difficulty) => categoryWords.filter((w) => w.difficulty === difficulty);
+
+  const unclassifiedWords = byDifficulty(null);
+  const easyWords = byDifficulty("easy");
+  const mediumWords = byDifficulty("medium");
+  const hardWords = byDifficulty("hard");
 
   const counts = {
-    total: words.length,
-    unclassified: getUnclassifiedWords().length,
-    easy: getWordsByDifficulty("easy").length,
-    medium: getWordsByDifficulty("medium").length,
-    hard: getWordsByDifficulty("hard").length,
+    total: categoryWords.length,
+    unclassified: unclassifiedWords.length,
+    easy: easyWords.length,
+    medium: mediumWords.length,
+    hard: hardWords.length,
+  };
+
+  // אורח שלחץ "הוסף": סוגרים את חלון החבילות ופותחים התחברות (כדי ש-Escape לא יסגור שני חלונות)
+  const loginFromPacks = () => {
+    closePacks();
+    onLogin?.();
   };
 
   const packsModalElement = packsModal && (
@@ -177,6 +200,9 @@ const VocabularyPage = ({ translate, language, onLogin }) => {
       language={language}
       onClose={closePacks}
       initialPack={packsModal.initialPack}
+      myWords={words}
+      onLogin={loginFromPacks}
+      onAdded={fetchWords}
     />
   );
   const openPack = (pack) => setPacksModal({ initialPack: pack });
@@ -311,6 +337,10 @@ const VocabularyPage = ({ translate, language, onLogin }) => {
           activeFilter={filter}
           onChange={setFilter}
           counts={counts}
+          categories={categories}
+          activeCategory={activeCategory}
+          onCategoryChange={setCategory}
+          totalWords={words.length}
           translate={translate}
         />
 
@@ -325,7 +355,7 @@ const VocabularyPage = ({ translate, language, onLogin }) => {
               emptyMessage={`${translate.vocabulary.emptyMessage}`}
               translate={translate}
             >
-              {filteredUnclassified.map((w) => renderCard(w, true))}
+              {unclassifiedWords.map((w) => renderCard(w, true))}
             </DroppableZone>
           )}
 
@@ -338,7 +368,7 @@ const VocabularyPage = ({ translate, language, onLogin }) => {
               emptyMessage={`${translate.vocabulary.emptyWordsOfEasyWords}`}
               translate={translate}
             >
-              {filteredEasy.map((w) => renderCard(w))}
+              {easyWords.map((w) => renderCard(w))}
             </DroppableZone>
           )}
 
@@ -351,7 +381,7 @@ const VocabularyPage = ({ translate, language, onLogin }) => {
               emptyMessage={` ${translate?.vocabulary.emptyWordsOfMediumWords}`}
               translate={translate}
             >
-              {filteredMedium.map((w) => renderCard(w))}
+              {mediumWords.map((w) => renderCard(w))}
             </DroppableZone>
           )}
 
@@ -364,7 +394,7 @@ const VocabularyPage = ({ translate, language, onLogin }) => {
               emptyMessage={`${translate.vocabulary.emptyWordsOfHardWords}`}
               translate={translate}
             >
-              {filteredHard.map((w) => renderCard(w))}
+              {hardWords.map((w) => renderCard(w))}
             </DroppableZone>
           )}
         </div>

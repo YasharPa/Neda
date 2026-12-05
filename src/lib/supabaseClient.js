@@ -726,4 +726,20 @@ export const packsAPI = {
       return { data: null, error };
     }
   },
+
+  // הוספת חבילה למילים שלי (משתמש מחובר). השרת מחליט מה חסר ומחזיר { added, skipped }
+  async add(slug) {
+    try {
+      const { data, error } = await apiFetch(
+        `/packs/${encodeURIComponent(slug)}/add`,
+        { method: "POST" },
+      );
+      if (error) throw new Error(error);
+
+      return { data, error: null };
+    } catch (error) {
+      console.error("Error adding pack:", error);
+      return { data: null, error };
+    }
+  },
 };

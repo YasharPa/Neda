@@ -2,9 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { packsAPI } from "../lib/supabaseClient";
 import LoadError from "./LoadError";
 import SmallSpinner from "./SmallSpinner";
-
-// מחליף {count} בטקסט במספר
-const withCount = (text, count) => text.replace("{count}", count);
+import { fillText } from "../lib/fillText";
 
 const PackCard = ({ pack, language, translate, onSelect }) => {
   const t = translate?.packs;
@@ -30,7 +28,7 @@ const PackCard = ({ pack, language, translate, onSelect }) => {
           {description}
         </p>
         <span className="self-start mt-1 px-3 py-0.5 rounded-full text-xs font-semibold bg-brand-50 text-brand-700 dark:bg-brand-900/30 dark:text-brand-300">
-          {withCount(t?.itemCount || "{count} פריטים", pack.itemCount)}
+          {fillText(t?.itemCount || "{count} פריטים", { count: pack.itemCount })}
         </span>
       </div>
       <span className="self-center text-xl text-brand-600 dark:text-brand-400 transition-transform duration-200 group-hover:-translate-x-1">
