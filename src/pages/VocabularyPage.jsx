@@ -177,6 +177,10 @@ const VocabularyPage = ({ translate, language, onLogin }) => {
       language={language}
       onClose={closePacks}
       initialPack={packsModal.initialPack}
+      user={user}
+      myWords={words}
+      onLogin={onLogin}
+      onAdded={fetchWords}
     />
   );
   const openPack = (pack) => setPacksModal({ initialPack: pack });

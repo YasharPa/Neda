@@ -4,7 +4,17 @@ import PackPreview from "./PackPreview";
 
 // חלון החבילות: רשימה ← תצוגה מקדימה של חבילה.
 // initialPack - פותח ישר על התצוגה המקדימה (למשל מהרשימה שבדף הריק)
-const PacksModal = ({ translate, language, onClose, initialPack = null }) => {
+// user / myWords / onLogin / onAdded עוברים לתצוגה המקדימה בשביל כפתור ההוספה
+const PacksModal = ({
+  translate,
+  language,
+  onClose,
+  initialPack = null,
+  user,
+  myWords,
+  onLogin,
+  onAdded,
+}) => {
   const t = translate?.packs;
   const [selectedPack, setSelectedPack] = useState(initialPack);
   const mouseDownOnBackdropRef = useRef(false);
@@ -94,6 +104,10 @@ const PacksModal = ({ translate, language, onClose, initialPack = null }) => {
               pack={selectedPack}
               translate={translate}
               language={language}
+              user={user}
+              myWords={myWords}
+              onLogin={onLogin}
+              onAdded={onAdded}
             />
           ) : (
             <PackList

@@ -1,14 +1,32 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { packsAPI } from "../lib/supabaseClient";
+import { normalizeHebrew } from "../lib/hebrewText";
+import { primaryBtnClasses } from "../lib/buttonClasses";
 import LoadError from "./LoadError";
 import SmallSpinner from "./SmallSpinner";
 
-// תצוגה מקדימה של חבילה: הפריטים שלה לפי הסדר. עובדת גם לאורחים
-const PackPreview = ({ pack, translate, language }) => {
+// מחליף {added} / {skipped} בטקסט במספרים
+const fillCounts = (text, { added, skipped }) =>
+  text.replace("{added}", added).replace("{skipped}", skipped);
+
+// תצוגה מקדימה של חבילה: הפריטים שלה לפי הסדר. עובדת גם לאורחים.
+// myWords - המילים שהדף כבר טען, רק כדי לסמן "כבר יש לך" (השרת מחליט מה באמת נכנס)
+const PackPreview = ({
+  pack,
+  translate,
+  language,
+  user,
+  myWords = [],
+  onLogin,
+  onAdded,
+}) => {
   const t = translate?.packs;
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
+  const [adding, setAdding] = useState(false);
+  // null = עוד לא הוסיפו; { added, skipped } = תוצאה; "error" = ההוספה נכשלה
+  const [result, setResult] = useState(null);
 
   const loadItems = useCallback(async () => {
     setLoading(true);
@@ -26,8 +44,40 @@ const PackPreview = ({ pack, translate, language }) => {
     loadItems();
   }, [loadItems]);
 
+  // סט של המילים שלי אחרי נרמול (ניקוד ופיסוק לא משנים)
+  const myHebrew = useMemo(
+    () => new Set(myWords.map((word) => normalizeHebrew(word.hebrew))),
+    [myWords],
+  );
+  const hasItem = (item) => myHebrew.has(normalizeHebrew(item.hebrew));
+  const missingCount = items.filter((item) => !hasItem(item)).length;
+
+  const handleAdd = async () => {
+    // אורח - פותחים את חלון ההתחברות, לא שומרים כלום
+    if (!user) {
+      onLogin?.();
+      return;
+    }
+    setAdding(true);
+    setResult(null);
+    const { data, error } = await packsAPI.add(pack.slug);
+    setAdding(false);
+    if (error) {
+      setResult("error");
+      return;
+    }
+    setResult(data);
+    onAdded?.();
+  };
+
   const description =
     language === "he" ? pack.description_he : pack.description_fa;
+
+  const addLabel = adding
+    ? t?.adding || "מוסיף..."
+    : user
+      ? t?.addButton || "הוסף למילים שלי"
+      : t?.loginToAdd || "התחברו כדי להוסיף";
 
   return (
     <div className="flex flex-col gap-4">
@@ -42,26 +92,82 @@ const PackPreview = ({ pack, translate, language }) => {
           translate={translate}
         />
       ) : (
-        <ul className="m-0 p-0 list-none flex flex-col gap-3">
-          {items.map((item) => (
-            <li
-              key={item.id}
-              className="rounded-2xl p-4 bg-slate-50 dark:bg-dark-surface border border-slate-200 dark:border-dark-border flex flex-col gap-1"
+        <>
+          {/* הוספה */}
+          <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+            <button
+              type="button"
+              onClick={handleAdd}
+              disabled={adding}
+              className={`py-3 px-6 w-full sm:w-auto ${primaryBtnClasses}`}
             >
-              <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                <span className="text-lg font-bold text-slate-800 dark:text-slate-100">
-                  {item.hebrew}
-                </span>
-                <span className="text-brand-700 dark:text-brand-300 font-medium">
-                  {item.persian}
-                </span>
-              </div>
-              <p className="m-0 text-sm text-slate-500 dark:text-dark-muted">
-                {item.example_sentence}
-              </p>
-            </li>
-          ))}
-        </ul>
+              {addLabel}
+            </button>
+            {user && (
+              <span className="text-sm text-slate-500 dark:text-dark-muted">
+                {missingCount === 0
+                  ? t?.allOwned || "כל הפריטים כבר במילים שלך"
+                  : (t?.missingCount || "{count} פריטים יתווספו").replace(
+                      "{count}",
+                      missingCount,
+                    )}
+              </span>
+            )}
+          </div>
+
+          {result === "error" && (
+            <p
+              role="alert"
+              className="m-0 text-red-600 dark:text-red-400"
+            >
+              {t?.addError || "לא הצלחנו להוסיף את החבילה. נסו שוב."}
+            </p>
+          )}
+          {result && result !== "error" && (
+            <p
+              role="status"
+              className="m-0 rounded-xl px-4 py-3 bg-emerald-50 text-emerald-700 dark:bg-emerald-900/20 dark:text-emerald-300 font-medium"
+            >
+              {fillCounts(
+                t?.addResult || "נוספו {added} מילים, {skipped} כבר היו אצלך",
+                result,
+              )}
+            </p>
+          )}
+
+          <ul className="m-0 p-0 list-none flex flex-col gap-3">
+            {items.map((item) => {
+              const owned = user && hasItem(item);
+              return (
+                <li
+                  key={item.id}
+                  className={`rounded-2xl p-4 border flex flex-col gap-1 ${
+                    owned
+                      ? "bg-emerald-50/60 border-emerald-200 dark:bg-emerald-900/10 dark:border-emerald-900/50"
+                      : "bg-slate-50 border-slate-200 dark:bg-dark-surface dark:border-dark-border"
+                  }`}
+                >
+                  <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                    <span className="text-lg font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
+                      {item.hebrew}
+                      {owned && (
+                        <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300">
+                          ✓ {t?.alreadyHave || "כבר יש לך"}
+                        </span>
+                      )}
+                    </span>
+                    <span className="text-brand-700 dark:text-brand-300 font-medium">
+                      {item.persian}
+                    </span>
+                  </div>
+                  <p className="m-0 text-sm text-slate-500 dark:text-dark-muted">
+                    {item.example_sentence}
+                  </p>
+                </li>
+              );
+            })}
+          </ul>
+        </>
       )}
     </div>
   );
