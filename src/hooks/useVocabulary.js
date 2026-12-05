@@ -27,6 +27,7 @@ export function useVocabulary() {
     } else {
       setWords([]);
       setStats(EMPTY_STATS);
+      setLoadFailed(false);
       setLoading(false);
     }
   }, [user]);
@@ -36,17 +37,12 @@ export function useVocabulary() {
     setLoading(true);
     setLoadFailed(false);
     try {
-      const { data: wordsData, error: wordsError } =
-        await vocabularyAPI.getAll();
+      // getAll זורקת שגיאה כשהטעינה נכשלת (לא מחזירה error), לכן הכישלון מטופל ב-catch
+      const { data: wordsData } = await vocabularyAPI.getAll();
+      setWords(wordsData);
+
       const { data: statsData, error: statsError } =
         await vocabularyAPI.getStats();
-
-      if (wordsError) {
-        console.error("Error fetching words:", wordsError);
-        setLoadFailed(true);
-      } else {
-        setWords(wordsData);
-      }
 
       if (statsError) {
         console.error("Error fetching stats:", statsError);

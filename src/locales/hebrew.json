@@ -75,6 +75,7 @@
   },
   "vocabulary": {
     "message": "טוען מילים מהשרת...",
+    "loadError": "לא הצלחנו לטעון את המילים שלך",
     "learningWords": "לימוד מילים",
     "wordClassification": "סווג את המילים לפי רמת הקושי האישית שלך",
     "addWord": "הוסף מילה",
