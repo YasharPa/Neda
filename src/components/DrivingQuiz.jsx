@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { drivingAPI } from "../lib/supabaseClient";
 import LoadingSpinner from "./LoadingSpinner";
 import { shuffleArray } from "../lib/shuffle";
@@ -33,17 +33,14 @@ const DrivingQuiz = ({
   // שמירות התשובות רצות אחת אחרי השנייה, כדי שעדכוני הסטטיסטיקה לא יתנגשו
   const saveQueueRef = useRef(Promise.resolve());
 
-  useEffect(() => {
-    loadQuestions();
-  }, []);
-
-  const loadQuestions = async () => {
+  // השגיאה נשמרת כמפתח תרגום, כדי שהטעינה לא תלויה בשפה ולא תערבב מחדש בהחלפת שפה
+  const loadQuestions = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
       const { data, error } = await drivingAPI.getAllQuestions();
       if (error) {
-        setError(translate.driving.quiz.loadingError);
+        setError("loadingError");
         return;
       }
       if (data && data.length > 0) {
@@ -59,14 +56,18 @@ const DrivingQuiz = ({
           setStartTime(Date.now());
         }
       } else {
-        setError(translate.driving.quiz.noQuestions);
+        setError("noQuestions");
       }
     } catch {
-      setError(translate.driving.quiz.loadingError);
+      setError("loadingError");
     } finally {
       setLoading(false);
     }
-  };
+  }, [maxQuestions]);
+
+  useEffect(() => {
+    loadQuestions();
+  }, [loadQuestions]);
 
   const loadNextQuestion = () => {
     const nextIndex = currentQuestionIndex + 1;
@@ -173,7 +174,7 @@ const DrivingQuiz = ({
         dir="rtl"
         className="flex flex-col items-center justify-center gap-4 p-10 text-center"
       >
-        <p className="text-base text-red-600 dark:text-red-400">{error}</p>
+        <p className="text-base text-red-600 dark:text-red-400">{translate?.driving?.quiz?.[error]}</p>
         <button
           onClick={loadQuestions}
           className="rounded-xl bg-brand-600 hover:bg-brand-500 px-5 py-2.5 text-sm font-bold text-white shadow-md shadow-brand-500/20 transition-all active:scale-95"

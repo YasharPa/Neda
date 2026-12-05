@@ -387,5 +387,12 @@
       "feelings": "רגשות",
       "everyday": "יומיום"
     }
+  },
+  "settings": {
+    "title": "הגדרות",
+    "open": "הגדרות",
+    "darkMode": "מצב לילה",
+    "fontSize": "גודל גופן",
+    "reset": "אפס לברירת מחדל"
   }
 }
