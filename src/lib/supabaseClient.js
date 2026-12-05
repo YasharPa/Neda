@@ -5,19 +5,14 @@ const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
 const apiUrl = import.meta.env.VITE_API_URL ?? "";
 export const supabase = createClient(supabaseUrl, supabaseAnonKey);
 
-const apiFetch = async (path, options = {}) => {
-  const {
-    data: { session },
-  } = await supabase.auth.getSession();
-  const token = session?.access_token;
+// בקשה לשרת שלנו. token אופציונלי: בלעדיו נשלחת בקשה ציבורית בלי Authorization
+const request = async (path, options = {}, token) => {
+  const headers = { "Content-Type": "application/json" };
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
 
-  const res = await fetch(`${apiUrl}/api${path}`, {
-    ...options,
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${token}`,
-    },
-  });
+  const res = await fetch(`${apiUrl}/api${path}`, { ...options, headers });
   if (res.status === 204) {
     return { data: null, error: null };
   }
@@ -29,6 +24,18 @@ const apiFetch = async (path, options = {}) => {
 
   return { ...body, error: null };
 };
+
+// לנתיבים שדורשים התחברות - מצרף את ה-token של המשתמש המחובר
+const apiFetch = async (path, options = {}) => {
+  const {
+    data: { session },
+  } = await supabase.auth.getSession();
+
+  return request(path, options, session?.access_token);
+};
+
+// לנתיבים ציבוריים (גם לאורחים) - בלי token
+const publicFetch = (path, options = {}) => request(path, options);
 
 export const vocabularyAPI = {
   async getAll() {
@@ -687,6 +694,36 @@ export const writingAPI = {
     } catch (error) {
       console.error("Error fetching messaging phrases:", error);
       return { data: [], error };
+    }
+  },
+};
+
+export const packsAPI = {
+  // החבילות הפעילות, עם itemCount לכל חבילה
+  async getAll() {
+    try {
+      const { data, error } = await publicFetch("/packs");
+      if (error) throw new Error(error);
+
+      return { data, error: null };
+    } catch (error) {
+      console.error("Error fetching packs:", error);
+      return { data: null, error };
+    }
+  },
+
+  // חבילה אחת עם הפריטים שלה לפי הסדר (items)
+  async getBySlug(slug) {
+    try {
+      const { data, error } = await publicFetch(
+        `/packs/${encodeURIComponent(slug)}`,
+      );
+      if (error) throw new Error(error);
+
+      return { data, error: null };
+    } catch (error) {
+      console.error("Error fetching pack:", error);
+      return { data: null, error };
     }
   },
 };

@@ -167,7 +167,7 @@ export default function App() {
               <Route path="/" element={<HomePage statistics={stats} translate={translate} user={user} language={lang} onLogin={openAuthModal} />} />
               <Route path="/practice" element={<PracticePage translate={translate} />} />
               <Route path="/stats" element={<StatsPage translate={translate} onLogin={openAuthModal} />} />
-              <Route path="/practice/vocabulary" element={<VocabularyPage translate={translate} onLogin={openAuthModal} />} />
+              <Route path="/practice/vocabulary" element={<VocabularyPage translate={translate} language={lang} onLogin={openAuthModal} />} />
               <Route path="/practice/driving" element={<DrivingPage translate={translate} language={lang} />} />
               <Route path="/practice/sentence-completion" element={<SentenceCompletionPage translate={translate} language={lang} />} />
               <Route path="/practice/flashcards" element={<FlashcardsPage translate={translate} language={lang} onLogin={openAuthModal} />} />

@@ -6,6 +6,7 @@ import logger from "./middleware/logger.js";
 import error from "./middleware/error.js";
 import requireAuth from "./middleware/requireAuth.js";
 import drivingRouter from "./routes/driving.js";
+import packsRouter from "./routes/packs.js";
 import HttpError from "./lib/HttpError.js";
 
 const app = express();
@@ -26,6 +27,7 @@ app.get("/api/health", (req, res) => {
 });
 
 app.use("/api/signs", signsRouter);
+app.use("/api/packs", packsRouter);
 app.use("/api/words", requireAuth, wordsRouter);
 app.use("/api/driving", requireAuth, drivingRouter);
 
