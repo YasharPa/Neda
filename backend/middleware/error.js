@@ -1,6 +1,7 @@
 import HttpError from "../lib/HttpError.js";
 
-const error = (err, req, res, next) => {
+// Express מזהה middleware של שגיאות לפי 4 פרמטרים, לכן _next חייב להישאר
+const error = (err, req, res, _next) => {
   if (err instanceof HttpError) {
     return res.status(err.status).json({ error: err.message });
   }
