@@ -17,6 +17,7 @@ import EditWordForm from "../components/EditWordForm";
 import FilterBar from "../components/FilterBar";
 import LoginPrompt from "../components/LoginPrompt";
 import LoadError from "../components/LoadError";
+import SmallSpinner from "../components/SmallSpinner";
 import PackList from "../components/PackList";
 import PacksModal from "../components/PacksModal";
 import { useAuth } from "../hooks/useAuth";
@@ -273,7 +274,12 @@ const VocabularyPage = ({ translate, language, onLogin }) => {
           </div>
         )}
 
-        {loadFailed ? (
+        {loading ? (
+          // בזמן הטעינה - ספינר, כדי לא להציג לרגע דף מאופס עם "סיווגת את כל המילים"
+          <div className="glass-card">
+            <SmallSpinner />
+          </div>
+        ) : loadFailed ? (
           // טעינת המילים נכשלה - שגיאה עם "נסה שוב" במקום דף ריק שנראה כאילו אין מילים
           <div className="glass-card">
             <LoadError
