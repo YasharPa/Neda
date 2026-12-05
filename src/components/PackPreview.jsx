@@ -2,12 +2,10 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { packsAPI } from "../lib/supabaseClient";
 import { normalizeHebrew } from "../lib/hebrewText";
 import { primaryBtnClasses } from "../lib/buttonClasses";
+import { fillText } from "../lib/fillText";
+import { useAuth } from "../hooks/useAuth";
 import LoadError from "./LoadError";
 import SmallSpinner from "./SmallSpinner";
-
-// מחליף {added} / {skipped} בטקסט במספרים
-const fillCounts = (text, { added, skipped }) =>
-  text.replace("{added}", added).replace("{skipped}", skipped);
 
 // תצוגה מקדימה של חבילה: הפריטים שלה לפי הסדר. עובדת גם לאורחים.
 // myWords - המילים שהדף כבר טען, רק כדי לסמן "כבר יש לך" (השרת מחליט מה באמת נכנס)
@@ -15,18 +13,19 @@ const PackPreview = ({
   pack,
   translate,
   language,
-  user,
   myWords = [],
   onLogin,
   onAdded,
 }) => {
   const t = translate?.packs;
+  const { user } = useAuth();
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const [adding, setAdding] = useState(false);
-  // null = עוד לא הוסיפו; { added, skipped } = תוצאה; "error" = ההוספה נכשלה
+  // null = עוד לא הוסיפו; { added, skipped } = תוצאת ההוספה האחרונה
   const [result, setResult] = useState(null);
+  const [addFailed, setAddFailed] = useState(false);
 
   const loadItems = useCallback(async () => {
     setLoading(true);
@@ -60,10 +59,11 @@ const PackPreview = ({
     }
     setAdding(true);
     setResult(null);
+    setAddFailed(false);
     const { data, error } = await packsAPI.add(pack.slug);
     setAdding(false);
     if (error) {
-      setResult("error");
+      setAddFailed(true);
       return;
     }
     setResult(data);
@@ -107,15 +107,14 @@ const PackPreview = ({
               <span className="text-sm text-slate-500 dark:text-dark-muted">
                 {missingCount === 0
                   ? t?.allOwned || "כל הפריטים כבר במילים שלך"
-                  : (t?.missingCount || "{count} פריטים יתווספו").replace(
-                      "{count}",
-                      missingCount,
-                    )}
+                  : fillText(t?.missingCount || "{count} פריטים יתווספו", {
+                      count: missingCount,
+                    })}
               </span>
             )}
           </div>
 
-          {result === "error" && (
+          {addFailed && (
             <p
               role="alert"
               className="m-0 text-red-600 dark:text-red-400"
@@ -123,12 +122,12 @@ const PackPreview = ({
               {t?.addError || "לא הצלחנו להוסיף את החבילה. נסו שוב."}
             </p>
           )}
-          {result && result !== "error" && (
+          {result && (
             <p
               role="status"
               className="m-0 rounded-xl px-4 py-3 bg-emerald-50 text-emerald-700 dark:bg-emerald-900/20 dark:text-emerald-300 font-medium"
             >
-              {fillCounts(
+              {fillText(
                 t?.addResult || "נוספו {added} מילים, {skipped} כבר היו אצלך",
                 result,
               )}
@@ -151,8 +150,9 @@ const PackPreview = ({
                     <span className="text-lg font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
                       {item.hebrew}
                       {owned && (
-                        <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300">
-                          ✓ {t?.alreadyHave || "כבר יש לך"}
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300">
+                          <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                          {t?.alreadyHave || "כבר יש לך"}
                         </span>
                       )}
                     </span>

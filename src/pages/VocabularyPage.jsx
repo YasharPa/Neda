@@ -171,15 +171,20 @@ const VocabularyPage = ({ translate, language, onLogin }) => {
     hard: getWordsByDifficulty("hard").length,
   };
 
+  // אורח שלחץ "הוסף": סוגרים את חלון החבילות ופותחים התחברות (כדי ש-Escape לא יסגור שני חלונות)
+  const loginFromPacks = () => {
+    closePacks();
+    onLogin?.();
+  };
+
   const packsModalElement = packsModal && (
     <PacksModal
       translate={translate}
       language={language}
       onClose={closePacks}
       initialPack={packsModal.initialPack}
-      user={user}
       myWords={words}
-      onLogin={onLogin}
+      onLogin={loginFromPacks}
       onAdded={fetchWords}
     />
   );

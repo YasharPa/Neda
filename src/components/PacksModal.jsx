@@ -4,13 +4,12 @@ import PackPreview from "./PackPreview";
 
 // חלון החבילות: רשימה ← תצוגה מקדימה של חבילה.
 // initialPack - פותח ישר על התצוגה המקדימה (למשל מהרשימה שבדף הריק)
-// user / myWords / onLogin / onAdded עוברים לתצוגה המקדימה בשביל כפתור ההוספה
+// myWords / onLogin / onAdded עוברים לתצוגה המקדימה בשביל כפתור ההוספה
 const PacksModal = ({
   translate,
   language,
   onClose,
   initialPack = null,
-  user,
   myWords,
   onLogin,
   onAdded,
@@ -104,7 +103,6 @@ const PacksModal = ({
               pack={selectedPack}
               translate={translate}
               language={language}
-              user={user}
               myWords={myWords}
               onLogin={onLogin}
               onAdded={onAdded}

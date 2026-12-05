@@ -43,9 +43,10 @@ locales/hebrew.json      UI strings (he)   ┐ same key tree
 locales/persian.json     UI strings (fa)   ┘
 lib/
   supabaseClient.js      supabase client + apiFetch + ALL data APIs (vocabularyAPI, drivingAPI,
-                         sentenceCompletionAPI, signsAPI, flashcardsAPI, writingAPI)
+                         sentenceCompletionAPI, signsAPI, flashcardsAPI, writingAPI, packsAPI)
   speech.js              speak()/stopSpeaking(): one utterance at a time, iOS fixes, Google-TTS fallback
-  hebrewText.js          normalizeHebrew(), compareWords() — lenient Hebrew comparison (dictation)
+  hebrewText.js          normalizeHebrew(), compareWords() — lenient Hebrew comparison (dictation; backend has a copy of normalizeHebrew)
+  fillText.js            fillText(text, { key }) — fills {key} placeholders in locale strings
   shuffle.js             shuffleArray() — Fisher-Yates, non-mutating
   keyboard.js            shouldIgnoreShortcut(e) — guard for global keyboard shortcuts
   buttonClasses.js       primaryBtnClasses (shared primary button string)
@@ -81,12 +82,14 @@ index.js                 app setup + mounting. Order: cors → logger → expres
 lib/supabase.js          `supabase` (anon, public data) + createUserClient(token) (per-request, RLS as the user)
 lib/HttpError.js         class HttpError(status, message)
 lib/paginate.js          paginate(query, {page, limit}) → { data, page, limit, total, hasMore }
+lib/hebrewText.js        normalizeHebrew() — copy of the frontend rule (Pack duplicate check)
 middleware/requireAuth.js  Bearer token → req.user + req.supabase, else HttpError 401
 middleware/validation.js   validateId, validateWord, validateDifficulty, validatePagination, validateQuestionResult
 middleware/error.js      HttpError → its status; bad JSON → 400; anything else → log + 500
 middleware/logger.js     "METHOD url status ms"
 routes/       → controllers/        → services/
 signs.js        signsController.js    signsService.js
+packs.js        packsController.js    packsService.js
 words.js        wordsController.js    wordsService.js
 driving.js      drivingController.js  drivingService.js
 ```
@@ -106,12 +109,15 @@ driving.js      drivingController.js  drivingService.js
 | `PATCH /words/:id` | ✓ | validateId, validateDifficulty | `{ data }` / 404 |
 | `DELETE /words/:id` | ✓ | validateId | 204 / 404 |
 | `POST /driving/results` | ✓ | validateQuestionResult | 201 `{ data: { isCorrect, correctAnswer } }` |
+| `GET /packs` | – | | `{ data }` active Packs with `itemCount` |
+| `GET /packs/:slug` | – | | `{ data }` Pack + `items` by position / 404 |
+| `POST /packs/:slug/add` | ✓ | | 201 `{ data: { added, skipped } }` / 404 |
 
 Errors are always `{ error: "message" }`.
 
 ### Who talks to what (frontend data paths)
 
-- **Through Express (`apiFetch`)**: `vocabularyAPI.getAll/add/update/updateDifficulty/delete`, `drivingAPI.saveQuizResult`.
+- **Through Express (`apiFetch`)**: `vocabularyAPI.getAll/add/update/updateDifficulty/delete`, `drivingAPI.saveQuizResult`, `packsAPI.add`; public Pack reads (`packsAPI.getAll/getBySlug`) use `publicFetch` (no token).
 - **Directly to Supabase from the browser**: `vocabularyAPI.getStats`, the rest of `drivingAPI` (questions, category stats, recent results, image upload/admin helpers), `sentenceCompletionAPI`, `signsAPI` (the backend's `/api/signs` exists but the frontend does not use it yet), `flashcardsAPI`, `writingAPI`, and auth (`AuthContext`).
 - When moving a feature to the backend: add route → controller → service (+ validation), then switch the matching `*API` method in `supabaseClient.js` to `apiFetch` and keep its `{ data, error }` return shape.
 
@@ -126,6 +132,8 @@ Errors are always `{ error: "message" }`.
 | `messaging_phrases` | dictation | `text_he`, `text_fa`, `category`, `difficulty`, `is_active`; public read | `supabase/migrations/20261029140000_…` |
 | `sentencecompletion`, `sentence_sessions` | sentence completion | `question`, `answer_a…d`, `correct_answer` ("a"–"d"), `explanation_he/_fa`, `translation_fa`, `topic`, `difficulty` | `supabase/sentence_completion*.sql` |
 | `flashcard_sessions` | flashcards stats | `deck_type`, `known`, `partial`, `unknown` | `supabase/flashcard_sessions.sql` |
+| `word_packs`, `word_pack_items` | Packs | public read of active Packs only; `unique (pack_id, hebrew)` | `supabase/migrations/20261205120000_…` |
+| `user_pack_additions` | adding a Pack | `user_id`, `pack_id`, `added_at`; RLS own rows | `supabase/migrations/20261205150000_…` |
 | rpc `get_flashcard_stats`, `get_sentence_stats` | stats | `security invoker` | `supabase/stats_functions.sql` |
 | storage bucket `question-images` | `drivingAPI.uploadImage` | | |
 
