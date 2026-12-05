@@ -31,7 +31,9 @@
     "easy": "קל",
     "medium": "בינוני",
     "hard": "קשה",
-    "unclassified": "לא מסווג"
+    "unclassified": "לא מסווג",
+    "category": "קטגוריה",
+    "allCategories": "כל הקטגוריות"
   },
   "dropZone": {
     "message": "שחרר כאן לשינוי רמת הקושי"
