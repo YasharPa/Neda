@@ -127,6 +127,25 @@ export const getMyPackAdditions = async (supabase) => {
 
 // הוספת חבילה: מעתיקה ל-user_words רק פריטים שחסרים (אחרי נרמול), ומחזירה ספירות בלבד
 export const addPackToMyWords = async (supabase, userId, slug) => {
+  const { data: packRow, error: packError } = await supabase
+    .from("word_packs")
+    .select("id")
+    .eq("slug", slug)
+    .eq("is_active", true)
+    .maybeSingle();
+
+  if (packError) throw packError;
+  if (packRow === null) {
+    throw new HttpError(404, "pack not found");
+  }
+
+  // רושמים את ההוספה לפני שקוראים את הפריטים, עם now() של Postgres:
+  // פריט שנוסף לחבילה מעכשיו - או שנקרא ומועתק, או שהוא אחרי added_at ונספר כפריט חדש
+  const { error: additionError } = await supabase.rpc("mark_pack_added", {
+    p_pack_id: packRow.id,
+  });
+  if (additionError) throw additionError;
+
   const pack = await getPackBySlug(supabase, slug);
   const myNormalizedHebrew = await getMyNormalizedHebrew(supabase);
 
@@ -143,20 +162,6 @@ export const addPackToMyWords = async (supabase, userId, slug) => {
     const { error } = await supabase.from("user_words").insert(missing);
     if (error) throw error;
   }
-
-  // רק אחרי שההכנסה הצליחה - רושמים מתי המשתמש הוסיף את החבילה
-  const { error: additionError } = await supabase
-    .from("user_pack_additions")
-    .upsert(
-      {
-        user_id: userId,
-        pack_id: pack.id,
-        added_at: new Date().toISOString(),
-      },
-      { onConflict: "user_id,pack_id" },
-    );
-
-  if (additionError) throw additionError;
 
   return { added: missing.length, skipped: pack.items.length - missing.length };
 };
