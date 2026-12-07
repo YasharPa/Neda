@@ -45,7 +45,7 @@ const WORDS_BATCH = 1000;
 
 // כל ה-hebrew של המילים של המשתמש (RLS מגביל ל-user הנוכחי), מנורמלים לסט
 const getMyNormalizedHebrew = async (supabase) => {
-  const existing = new Set();
+  const myNormalizedHebrew = new Set();
   let from = 0;
   let batch;
   do {
@@ -58,11 +58,23 @@ const getMyNormalizedHebrew = async (supabase) => {
     if (error) throw error;
 
     batch = data;
-    for (const word of batch) existing.add(normalizeHebrew(word.hebrew));
+    for (const word of batch) myNormalizedHebrew.add(normalizeHebrew(word.hebrew));
     from += WORDS_BATCH;
   } while (batch.length === WORDS_BATCH);
 
-  return existing;
+  return myNormalizedHebrew;
+};
+
+// הפריטים שחסרים במילים שלי אחרי נרמול. פריט שחוזר על פריט קודם ברשימה נשאר פעם אחת,
+// כדי ששני פריטים דומים באותה חבילה לא ייכנסו (או ייספרו) פעמיים
+const keepMissingItems = (items, myNormalizedHebrew) => {
+  const seen = new Set(myNormalizedHebrew);
+  return items.filter((item) => {
+    const key = normalizeHebrew(item.hebrew);
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
 };
 
 // החבילות שהמשתמש הוסיף, ולכל אחת כמה פריטים חדשים יש בה:
@@ -77,8 +89,8 @@ export const getMyPackAdditions = async (supabase) => {
   if (error) throw error;
 
   // חבילה שכובתה (is_active = false) חוזרת עם pack = null בגלל ה-RLS - לא מציגים אותה
-  const activeAdditions = additions.filter((addition) => addition.pack !== null);
-  if (activeAdditions.length === 0) return [];
+  const additionsOfActivePacks = additions.filter((addition) => addition.pack !== null);
+  if (additionsOfActivePacks.length === 0) return [];
 
   // רק פריטים שנוצרו אחרי ההוספה הכי ישנה יכולים להיות חדשים בחבילה כלשהי
   const { data: items, error: itemsError } = await supabase
@@ -86,60 +98,46 @@ export const getMyPackAdditions = async (supabase) => {
     .select("pack_id, hebrew, created_at")
     .in(
       "pack_id",
-      activeAdditions.map((addition) => addition.pack_id),
+      additionsOfActivePacks.map((addition) => addition.pack_id),
     )
-    .gt("created_at", activeAdditions[0].added_at);
+    .gt("created_at", additionsOfActivePacks[0].added_at);
 
   if (itemsError) throw itemsError;
 
-  const addedAtByPack = new Map(
-    activeAdditions.map((addition) => [addition.pack_id, Date.parse(addition.added_at)]),
-  );
-  const itemsSinceAddition = items.filter(
-    (item) => Date.parse(item.created_at) > addedAtByPack.get(item.pack_id),
-  );
-
   // קוראים את המילים שלי רק אם יש בכלל מה לבדוק
-  const existing =
-    itemsSinceAddition.length > 0 ? await getMyNormalizedHebrew(supabase) : new Set();
+  const myNormalizedHebrew =
+    items.length > 0 ? await getMyNormalizedHebrew(supabase) : new Set();
 
-  // לכל חבילה: סט של פריטים חדשים מנורמלים, כדי ששני פריטים דומים ייספרו פעם אחת (כמו בהוספה)
-  const newByPack = new Map();
-  for (const item of itemsSinceAddition) {
-    const key = normalizeHebrew(item.hebrew);
-    if (existing.has(key)) continue;
-    if (!newByPack.has(item.pack_id)) newByPack.set(item.pack_id, new Set());
-    newByPack.get(item.pack_id).add(key);
-  }
+  // כל חבילה נספרת לבד, מול ה-added_at שלה
+  return additionsOfActivePacks.map((addition) => {
+    const addedAt = Date.parse(addition.added_at);
+    const itemsSinceAddition = items.filter(
+      (item) =>
+        item.pack_id === addition.pack_id && Date.parse(item.created_at) > addedAt,
+    );
 
-  return activeAdditions.map((addition) => ({
-    pack_id: addition.pack_id,
-    slug: addition.pack.slug,
-    added_at: addition.added_at,
-    newItems: newByPack.get(addition.pack_id)?.size ?? 0,
-  }));
+    return {
+      pack_id: addition.pack_id,
+      slug: addition.pack.slug,
+      added_at: addition.added_at,
+      newItemCount: keepMissingItems(itemsSinceAddition, myNormalizedHebrew).length,
+    };
+  });
 };
 
 // הוספת חבילה: מעתיקה ל-user_words רק פריטים שחסרים (אחרי נרמול), ומחזירה ספירות בלבד
 export const addPackToMyWords = async (supabase, userId, slug) => {
   const pack = await getPackBySlug(supabase, slug);
-  const existing = await getMyNormalizedHebrew(supabase);
+  const myNormalizedHebrew = await getMyNormalizedHebrew(supabase);
 
-  const missing = [];
-  for (const item of pack.items) {
-    const key = normalizeHebrew(item.hebrew);
-    if (existing.has(key)) continue;
-    // מוסיפים לסט גם פריטים שנכנסים עכשיו, כדי שגם שני פריטים דומים באותה חבילה לא ייכנסו פעמיים
-    existing.add(key);
-    missing.push({
-      user_id: userId,
-      hebrew: item.hebrew,
-      persian: item.persian,
-      example_sentence: item.example_sentence,
-      category: pack.title_he,
-      difficulty: null,
-    });
-  }
+  const missing = keepMissingItems(pack.items, myNormalizedHebrew).map((item) => ({
+    user_id: userId,
+    hebrew: item.hebrew,
+    persian: item.persian,
+    example_sentence: item.example_sentence,
+    category: pack.title_he,
+    difficulty: null,
+  }));
 
   if (missing.length > 0) {
     const { error } = await supabase.from("user_words").insert(missing);

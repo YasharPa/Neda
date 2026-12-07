@@ -144,13 +144,13 @@ Check "second add -> added 0" ($r2.added -eq 0)
 $mine = MineEntry "get my packs"
 Check "'$Slug' is listed in mine" ($null -ne $mine)
 Check "mine entry has pack_id and added_at" (($null -ne $mine.pack_id) -and ($null -ne $mine.added_at))
-Check "after adding -> newItems 0" ($mine.newItems -eq 0)
+Check "after adding -> newItemCount 0" ($mine.newItemCount -eq 0)
 
 if ($newWords.Count -gt 0) {
   $victim = $newWords[0]
   Send "delete one added word" 204 @("-X", "DELETE", "$api/words/$($victim.id)", "-H", $auth) | Out-Null
   $mineAfterDelete = MineEntry "get my packs after deleting a word"
-  Check "a deleted word is not a New item -> newItems 0" ($mineAfterDelete.newItems -eq 0)
+  Check "a deleted word is not a New item -> newItemCount 0" ($mineAfterDelete.newItemCount -eq 0)
   $r3 = AddPack "add the pack after deleting one word"
   Check "it comes back -> added 1" ($r3.added -eq 1)
 } else {

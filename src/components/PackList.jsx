@@ -11,7 +11,7 @@ const PackCard = ({ pack, addition, language, translate, onSelect }) => {
   const title = language === "he" ? pack.title_he : pack.title_fa;
   const description =
     language === "he" ? pack.description_he : pack.description_fa;
-  const newItems = addition?.newItems ?? 0;
+  const newItemCount = addition?.newItemCount ?? 0;
 
   return (
     <button
@@ -40,9 +40,9 @@ const PackCard = ({ pack, addition, language, translate, onSelect }) => {
               {t?.added || "נוספה למילים שלי"}
             </span>
           )}
-          {newItems > 0 && (
+          {newItemCount > 0 && (
             <span className="px-3 py-0.5 rounded-full text-xs font-bold bg-brand-600 text-white dark:bg-brand-500 dark:text-white shadow-sm">
-              {fillText(t?.newItems || "{count} פריטים חדשים", { count: newItems })}
+              {fillText(t?.newItems || "{count} פריטים חדשים", { count: newItemCount })}
             </span>
           )}
         </div>

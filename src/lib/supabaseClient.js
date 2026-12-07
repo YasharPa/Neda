@@ -727,7 +727,7 @@ export const packsAPI = {
     }
   },
 
-  // החבילות שהמשתמש הוסיף: [{ pack_id, slug, added_at, newItems }]. רק למשתמש מחובר
+  // החבילות שהמשתמש הוסיף: [{ pack_id, slug, added_at, newItemCount }]. רק למשתמש מחובר
   async getMine() {
     try {
       const { data, error } = await apiFetch("/packs/mine");
