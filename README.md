@@ -8,7 +8,7 @@
 
 [![צפייה בסרטון ההדגמה](https://img.youtube.com/vi/D0bmh0YhuXI/maxresdefault.jpg)](https://youtu.be/D0bmh0YhuXI)
 
-[לאתר החי](https://neda-neon.vercel.app/)
+[לאתר הפרויקט](https://neda-neon.vercel.app/)
 
 </div>
 
