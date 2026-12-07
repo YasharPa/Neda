@@ -2,6 +2,7 @@ import { supabase } from "../lib/supabase.js";
 import {
   addPackToMyWords,
   getActivePacks,
+  getMyPackAdditions,
   getPackBySlug,
 } from "../services/packsService.js";
 
@@ -14,6 +15,13 @@ export const listPacks = async (req, res) => {
 
 export const getPack = async (req, res) => {
   const data = await getPackBySlug(supabase, req.params.slug);
+
+  res.json({ data });
+};
+
+// החבילות שהמשתמש הוסיף ומספר הפריטים החדשים - נתונים אישיים, לכן req.supabase
+export const getMyPacks = async (req, res) => {
+  const data = await getMyPackAdditions(req.supabase);
 
   res.json({ data });
 };

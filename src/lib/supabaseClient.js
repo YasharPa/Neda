@@ -727,6 +727,19 @@ export const packsAPI = {
     }
   },
 
+  // החבילות שהמשתמש הוסיף: [{ pack_id, slug, added_at, newItems }]. רק למשתמש מחובר
+  async getMine() {
+    try {
+      const { data, error } = await apiFetch("/packs/mine");
+      if (error) throw new Error(error);
+
+      return { data, error: null };
+    } catch (error) {
+      console.error("Error fetching my packs:", error);
+      return { data: null, error };
+    }
+  },
+
   // הוספת חבילה למילים שלי (משתמש מחובר). השרת מחליט מה חסר ומחזיר { added, skipped }
   async add(slug) {
     try {
