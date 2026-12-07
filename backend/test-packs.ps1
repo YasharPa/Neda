@@ -49,6 +49,7 @@ if (-not $Token) {
   if (Test-Path $tokenFile) { $Token = (Get-Content $tokenFile -Raw).Trim() }
 }
 Send "add pack without a token" 401 @("-X", "POST", "$base/$Slug/add") | Out-Null
+Send "mine without a token" 401 @("$base/mine") | Out-Null
 if (-not $Token) { Write-Host "No token in .token - skipping the add tests."; exit 0 }
 
 $api = "http://localhost:3000/api"
@@ -88,6 +89,12 @@ function Normalize([string]$s) {
 }
 
 function Skip($label) { Write-Host "[SKIP] $label" }
+
+# the entry for this Pack in /packs/mine (null if it is not listed)
+function MineEntry($label) {
+  $body = Send $label 200 @("$base/mine", "-H", $auth)
+  return @(($body | ConvertFrom-Json).data | Where-Object { $_.slug -eq $Slug })[0]
+}
 
 $before = GetAllWords
 $beforeIds = @($before | ForEach-Object { $_.id })
@@ -134,9 +141,16 @@ Check "no Hebrew is in the list twice for this pack" (@($after | Where-Object { 
 $r2 = AddPack "add the pack again"
 Check "second add -> added 0" ($r2.added -eq 0)
 
+$mine = MineEntry "get my packs"
+Check "'$Slug' is listed in mine" ($null -ne $mine)
+Check "mine entry has pack_id and added_at" (($null -ne $mine.pack_id) -and ($null -ne $mine.added_at))
+Check "after adding -> newItemCount 0" ($mine.newItemCount -eq 0)
+
 if ($newWords.Count -gt 0) {
   $victim = $newWords[0]
   Send "delete one added word" 204 @("-X", "DELETE", "$api/words/$($victim.id)", "-H", $auth) | Out-Null
+  $mineAfterDelete = MineEntry "get my packs after deleting a word"
+  Check "a deleted word is not a New item -> newItemCount 0" ($mineAfterDelete.newItemCount -eq 0)
   $r3 = AddPack "add the pack after deleting one word"
   Check "it comes back -> added 1" ($r3.added -eq 1)
 } else {
