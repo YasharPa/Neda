@@ -77,8 +77,8 @@ export const getMyPackAdditions = async (supabase) => {
   if (error) throw error;
 
   // חבילה שכובתה (is_active = false) חוזרת עם pack = null בגלל ה-RLS - לא מציגים אותה
-  const visible = additions.filter((addition) => addition.pack !== null);
-  if (visible.length === 0) return [];
+  const activeAdditions = additions.filter((addition) => addition.pack !== null);
+  if (activeAdditions.length === 0) return [];
 
   // רק פריטים שנוצרו אחרי ההוספה הכי ישנה יכולים להיות חדשים בחבילה כלשהי
   const { data: items, error: itemsError } = await supabase
@@ -86,33 +86,33 @@ export const getMyPackAdditions = async (supabase) => {
     .select("pack_id, hebrew, created_at")
     .in(
       "pack_id",
-      visible.map((addition) => addition.pack_id),
+      activeAdditions.map((addition) => addition.pack_id),
     )
-    .gt("created_at", visible[0].added_at);
+    .gt("created_at", activeAdditions[0].added_at);
 
   if (itemsError) throw itemsError;
 
   const addedAtByPack = new Map(
-    visible.map((addition) => [addition.pack_id, Date.parse(addition.added_at)]),
+    activeAdditions.map((addition) => [addition.pack_id, Date.parse(addition.added_at)]),
   );
-  const candidates = items.filter(
+  const itemsSinceAddition = items.filter(
     (item) => Date.parse(item.created_at) > addedAtByPack.get(item.pack_id),
   );
 
   // קוראים את המילים שלי רק אם יש בכלל מה לבדוק
   const existing =
-    candidates.length > 0 ? await getMyNormalizedHebrew(supabase) : new Set();
+    itemsSinceAddition.length > 0 ? await getMyNormalizedHebrew(supabase) : new Set();
 
   // לכל חבילה: סט של פריטים חדשים מנורמלים, כדי ששני פריטים דומים ייספרו פעם אחת (כמו בהוספה)
   const newByPack = new Map();
-  for (const item of candidates) {
+  for (const item of itemsSinceAddition) {
     const key = normalizeHebrew(item.hebrew);
     if (existing.has(key)) continue;
     if (!newByPack.has(item.pack_id)) newByPack.set(item.pack_id, new Set());
     newByPack.get(item.pack_id).add(key);
   }
 
-  return visible.map((addition) => ({
+  return activeAdditions.map((addition) => ({
     pack_id: addition.pack_id,
     slug: addition.pack.slug,
     added_at: addition.added_at,
