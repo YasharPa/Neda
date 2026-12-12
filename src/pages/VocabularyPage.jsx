@@ -78,8 +78,8 @@ const DroppableZone = ({
 const PacksSection = ({ translate, language, intro, onSelect }) => (
   <div className="glass-card p-6 md:p-8 flex flex-col gap-4">
     <div className="flex flex-col gap-1">
-      <h2 className="m-0 text-xl md:text-2xl font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
-        <span>📦</span> {translate?.packs?.title || "חבילות מוכנות"}
+      <h2 className="m-0 text-xl md:text-2xl font-bold text-slate-800 dark:text-slate-100">
+        {translate?.packs?.title || "חבילות מוכנות"}
       </h2>
       <p className="m-0 text-slate-600 dark:text-dark-muted">{intro}</p>
     </div>
@@ -264,7 +264,7 @@ const VocabularyPage = ({ translate, language, onLogin }) => {
               className="bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-xl py-3 px-6 font-bold transition-all duration-300 w-full md:w-auto"
               onClick={() => setPacksModal({ initialPack: null })}
             >
-              📦 {translate?.packs?.openButton || "חבילות מוכנות"}
+              {translate?.packs?.openButton || "חבילות מוכנות"}
             </button>
             <button
               className="bg-brand-600 text-white rounded-xl py-3 px-6 font-bold transition-all duration-300 hover:bg-brand-500 shadow-md shadow-brand-500/20 hover:shadow-brand-500/40 w-full md:w-auto"
