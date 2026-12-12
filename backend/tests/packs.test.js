@@ -21,6 +21,13 @@ const getMyWords = async () => {
 
 const getPack = async () => (await request(app).get(`/api/packs/${SLUG}`)).body.data;
 
+// adding a Pack, checking the 201 every time
+const addPack = async () => {
+  const res = await request(app).post(`/api/packs/${SLUG}/add`).set(auth());
+  expect(res.status).toBe(201);
+  return res.body.data;
+};
+
 const getMineEntry = async () => {
   const res = await request(app).get("/api/packs/mine").set(auth());
   expect(res.status).toBe(200);
@@ -65,7 +72,12 @@ describe("public Pack reads", () => {
   });
 });
 
+// the tests below build on each other: one add, then add again, then mine, then delete
 describe("adding a Pack", () => {
+  // the test user's Pack additions are not reset between runs, so mine must show
+  // an added_at from this run, not from an older one (5s slack for clock skew)
+  let startedAt;
+
   it("requires a token", async () => {
     expect((await request(app).post(`/api/packs/${SLUG}/add`)).status).toBe(401);
     expect((await request(app).get("/api/packs/mine")).status).toBe(401);
@@ -94,15 +106,15 @@ describe("adding a Pack", () => {
       seen.add(key);
     }
 
-    const res = await request(app).post(`/api/packs/${SLUG}/add`).set(auth());
-    expect(res.status).toBe(201);
-    expect(Object.keys(res.body.data).sort()).toEqual(["added", "skipped"]);
-    expect(res.body.data.skipped).toBe(expectedSkipped);
-    expect(res.body.data.added + res.body.data.skipped).toBe(pack.items.length);
+    startedAt = Date.now() - 5000;
+    const result = await addPack();
+    expect(Object.keys(result).sort()).toEqual(["added", "skipped"]);
+    expect(result.skipped).toBe(expectedSkipped);
+    expect(result.added + result.skipped).toBe(pack.items.length);
 
     const words = await getMyWords();
     const added = words.filter((word) => word.id !== created.body.data.id);
-    expect(added).toHaveLength(res.body.data.added);
+    expect(added).toHaveLength(result.added);
     expect(added.some((word) => normalizeHebrew(word.hebrew) === normalizeHebrew(target))).toBe(false);
     for (const word of added) {
       expect(word.category).toBe(pack.title_he);
@@ -113,29 +125,27 @@ describe("adding a Pack", () => {
   });
 
   it("adds nothing the second time", async () => {
-    const res = await request(app).post(`/api/packs/${SLUG}/add`).set(auth());
-    expect(res.status).toBe(201);
-    expect(res.body.data.added).toBe(0);
+    expect((await addPack()).added).toBe(0);
   });
 
   it("lists the added Pack in mine with no New items", async () => {
     const entry = await getMineEntry();
     expect(entry).toBeDefined();
     expect(entry.pack_id).toBeTruthy();
-    expect(entry.added_at).toBeTruthy();
+    expect(Date.parse(entry.added_at)).toBeGreaterThan(startedAt);
     expect(entry.newItemCount).toBe(0);
   });
 
   it("does not count a deleted word as a New item, and adding again brings it back", async () => {
     const pack = await getPack();
     const victim = (await getMyWords()).find((word) => word.category === pack.title_he);
+    expect(victim).toBeDefined();
 
     const deleted = await request(app).delete(`/api/words/${victim.id}`).set(auth());
     expect(deleted.status).toBe(204);
     expect((await getMineEntry()).newItemCount).toBe(0);
 
-    const res = await request(app).post(`/api/packs/${SLUG}/add`).set(auth());
-    expect(res.body.data.added).toBe(1);
+    expect((await addPack()).added).toBe(1);
   });
 
   it("returns 404 when adding an unknown Pack", async () => {
