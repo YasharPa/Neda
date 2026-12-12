@@ -182,6 +182,6 @@ Before writing UI or code that follows an existing pattern (styling, colors, mod
 - `useSentcesCompletion.js` / `useSentceCompleation` are misspelled — import them as they are.
 - `user_words`, `driving_questions`, `road_signs` have no schema in the repo; check the live Supabase project before relying on a column.
 - Render cold start can make the first `/api` call take tens of seconds in production.
-- `server/` is gitignored legacy (old Prisma experiment, `server/test-db.js` is still tracked) and `dist/` is build output — ignore both.
+- `dist/` is build output — ignore it.
 - `README.md` is outdated (mentions CSS Modules, no backend).
 

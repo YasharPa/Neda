@@ -10,7 +10,7 @@ const unusedVars = [
 ]
 
 export default defineConfig([
-  globalIgnores(['dist', 'server']),
+  globalIgnores(['dist']),
   {
     files: ['src/**/*.{js,jsx}', '*.js'],
     extends: [
