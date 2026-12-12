@@ -49,7 +49,12 @@ const PackPreview = ({
     [myWords],
   );
   const hasItem = (item) => myHebrew.has(normalizeHebrew(item.hebrew));
-  const missingCount = items.filter((item) => !hasItem(item)).length;
+  // כמו keepMissingItems בשרת: פריטים שחסרים אצלי, ושני פריטים זהים אחרי נרמול נספרים פעם אחת
+  const missingCount = new Set(
+    items
+      .map((item) => normalizeHebrew(item.hebrew))
+      .filter((hebrew) => !myHebrew.has(hebrew)),
+  ).size;
 
   const handleAdd = async () => {
     // אורח - פותחים את חלון ההתחברות, לא שומרים כלום

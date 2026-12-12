@@ -27,7 +27,7 @@ dist-ssr
 # Server & Database
 *.db
 *.db-journal
-server/.env
 .env
 .token
-server/
+# backend test credentials
+.env.test

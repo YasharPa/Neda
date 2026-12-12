@@ -9,7 +9,7 @@ Guidance for Claude Code in this repository. Section 1 is a map for finding thin
 - **Backend** (`backend/`): Node + **Express 5** API (ES modules), deployed on **Render** → https://neda-api-l3lv.onrender.com (root dir `backend`). Free tier — first request after idle is slow (cold start).
 - **Supabase** (Postgres + Auth + Storage) holds all data. Some features go through the Express API, the rest still query Supabase directly from the browser (see "Who talks to what").
 
-No test suite. UI language is Hebrew/Persian, RTL.
+Backend has Vitest API tests (`npm test` in `backend/`); the frontend has none. UI language is Hebrew/Persian, RTL.
 
 ## Commands
 
@@ -20,13 +20,14 @@ No test suite. UI language is Hebrew/Persian, RTL.
 | root | `npm run lint` | ESLint flat config (`no-unused-vars` ignores names starting with a capital or `_`) |
 | `backend/` | `npm run dev` | `node --watch --env-file=.env index.js` on :3000 |
 | `backend/` | `npm start` | production start (Render; env comes from the host) |
-| `backend/` | `powershell -ExecutionPolicy Bypass -File .\test-words.ps1` | manual API tests for `/api/words` (also `test-driving.ps1`). Need a user JWT in gitignored `backend/.token` (from browser Local Storage `sb-<ref>-auth-token` → `access_token`, expires ~1h). `test-driving.ps1` really writes results. |
+| `backend/` | `npm test` | Vitest + Supertest API tests (auth, words, driving results, Packs, `normalizeHebrew`). Sign in as a dedicated test user from gitignored `backend/.env.test`; each run deletes that user's `user_words`. Runs against the live Supabase. |
 
 `.claude/launch.json` has preview configs `vite-dev` (5173) and `backend` (3000). For full local work run both.
 
-**Env vars** (never commit `.env`, `backend/.env`, `backend/.token`):
+**Env vars** (never commit `.env`, `backend/.env`, `backend/.env.test`):
 - root `.env`: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, optional `VITE_API_URL` (empty locally → relative `/api` through the Vite proxy; set to the Render URL on Vercel).
 - `backend/.env`: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `CORS_ORIGIN` (comma-separated list, **required** — the server throws on start without it), optional `PORT` (default 3000).
+- `backend/.env.test` (tests only): the same `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `CORS_ORIGIN` plus `TEST_USER_EMAIL`, `TEST_USER_PASSWORD` of the dedicated test user.
 
 ---
 
@@ -78,7 +79,13 @@ Shared components: `AuthModal` (sign in / sign up modal, opened via `onLogin`), 
 ### Backend (`backend/`)
 
 ```
-index.js                 app setup + mounting. Order: cors → logger → express.json → routes → 404 → error
+app.js                   the Express app (default export): setup + mounting. Order: cors → logger → express.json → routes → 404 → error
+index.js                 imports app and calls listen (PORT, default 3000)
+vitest.config.js         loads backend/.env.test into the tests; test files run one at a time (shared test user)
+tests/api.test.js        Supertest against app: auth, words, driving results
+tests/packs.test.js      Supertest against app: Pack reads, adding a Pack, /packs/mine
+tests/hebrewText.test.js normalizeHebrew
+tests/helpers/testUser.js  signInTestUser() (token + user client), resetTestUser() (deletes that user's user_words)
 lib/supabase.js          `supabase` (anon, public data) + createUserClient(token) (per-request, RLS as the user)
 lib/HttpError.js         class HttpError(status, message)
 lib/paginate.js          paginate(query, {page, limit}) → { data, page, limit, total, hasMore }
@@ -110,6 +117,7 @@ driving.js      drivingController.js  drivingService.js
 | `DELETE /words/:id` | ✓ | validateId | 204 / 404 |
 | `POST /driving/results` | ✓ | validateQuestionResult | 201 `{ data: { isCorrect, correctAnswer } }` |
 | `GET /packs` | – | | `{ data }` active Packs with `itemCount` |
+| `GET /packs/mine` | ✓ | | `{ data }` [{ pack_id, slug, added_at, newItemCount }] |
 | `GET /packs/:slug` | – | | `{ data }` Pack + `items` by position / 404 |
 | `POST /packs/:slug/add` | ✓ | | 201 `{ data: { added, skipped } }` / 404 |
 
@@ -148,8 +156,8 @@ The loose `supabase/*.sql` files are run manually in the Supabase SQL Editor (or
 | Header / nav / language toggle / footer | `App.jsx` |
 | Dark mode, font size | `App.jsx` state + `SettingsMenu.jsx` |
 | Any frontend data call | `src/lib/supabaseClient.js` |
-| New API endpoint | `backend/routes` → `controllers` → `services`, validation in `middleware/validation.js`, mount in `backend/index.js` |
-| Who may call the API (CORS) | `CORS_ORIGIN` env on Render + `backend/index.js` |
+| New API endpoint | `backend/routes` → `controllers` → `services`, validation in `middleware/validation.js`, mount in `backend/app.js` |
+| Who may call the API (CORS) | `CORS_ORIGIN` env on Render + `backend/app.js` |
 | Colors / fonts / animations | `tailwind.config.js`; card classes in `src/index.css` |
 | Speech behaviour | `src/lib/speech.js` (button: `components/Speaker.jsx`) |
 | Hebrew answer checking | `src/lib/hebrewText.js` |
@@ -181,6 +189,6 @@ Before writing UI or code that follows an existing pattern (styling, colors, mod
 - `useSentcesCompletion.js` / `useSentceCompleation` are misspelled — import them as they are.
 - `user_words`, `driving_questions`, `road_signs` have no schema in the repo; check the live Supabase project before relying on a column.
 - Render cold start can make the first `/api` call take tens of seconds in production.
-- `server/` is gitignored legacy (old Prisma experiment, `server/test-db.js` is still tracked) and `dist/` is build output — ignore both.
+- `dist/` is build output — ignore it.
 - `README.md` is outdated (mentions CSS Modules, no backend).
 
