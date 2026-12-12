@@ -27,7 +27,7 @@ Backend has Vitest API tests (`npm test` in `backend/`); the frontend has none. 
 **Env vars** (never commit `.env`, `backend/.env`, `backend/.env.test`):
 - root `.env`: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, optional `VITE_API_URL` (empty locally → relative `/api` through the Vite proxy; set to the Render URL on Vercel).
 - `backend/.env`: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `CORS_ORIGIN` (comma-separated list, **required** — the server throws on start without it), optional `PORT` (default 3000).
-- `backend/.env.test` (tests only): the same `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `CORS_ORIGIN` plus `TEST_USER_EMAIL`, `TEST_USER_PASSWORD` of the dedicated test user.
+- `backend/.env.test` (tests only): copy `backend/.env.test.example` and fill in the values — that file is the list of variables.
 
 ---
 
