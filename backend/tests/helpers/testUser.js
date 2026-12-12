@@ -6,9 +6,12 @@ export const signInTestUser = async () => {
   if (!process.env.TEST_USER_EMAIL || !process.env.TEST_USER_PASSWORD) {
     throw new Error("missing TEST_USER_EMAIL / TEST_USER_PASSWORD: create backend/.env.test from .env.test.example");
   }
+  // לקוח נפרד בכוונה: התחברות דרך `supabase` המשותף מ-lib הייתה שומרת בו את הסשן,
+  // ואז גם הקריאות הציבוריות של האפליקציה בבדיקות היו רצות כמשתמש הבדיקה
   const client = createClient(
     process.env.SUPABASE_URL,
     process.env.SUPABASE_ANON_KEY,
+    { auth: { persistSession: false, autoRefreshToken: false } },
   );
   const { data, error } = await client.auth.signInWithPassword({
     email: process.env.TEST_USER_EMAIL,

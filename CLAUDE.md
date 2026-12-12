@@ -25,9 +25,10 @@ Backend has Vitest API tests (`npm test` in `backend/`); the frontend has none. 
 
 `.claude/launch.json` has preview configs `vite-dev` (5173) and `backend` (3000). For full local work run both.
 
-**Env vars** (never commit `.env`, `backend/.env`, `backend/.token`):
+**Env vars** (never commit `.env`, `backend/.env`, `backend/.env.test`, `backend/.token`):
 - root `.env`: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, optional `VITE_API_URL` (empty locally → relative `/api` through the Vite proxy; set to the Render URL on Vercel).
 - `backend/.env`: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `CORS_ORIGIN` (comma-separated list, **required** — the server throws on start without it), optional `PORT` (default 3000).
+- `backend/.env.test` (tests only): the same `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `CORS_ORIGIN` plus `TEST_USER_EMAIL`, `TEST_USER_PASSWORD` of the dedicated test user.
 
 ---
 
@@ -79,7 +80,12 @@ Shared components: `AuthModal` (sign in / sign up modal, opened via `onLogin`), 
 ### Backend (`backend/`)
 
 ```
-index.js                 app setup + mounting. Order: cors → logger → express.json → routes → 404 → error
+app.js                   the Express app (default export): setup + mounting. Order: cors → logger → express.json → routes → 404 → error
+index.js                 imports app and calls listen (PORT, default 3000)
+vitest.config.js         loads backend/.env.test into the tests; test files run one at a time (shared test user)
+tests/api.test.js        Supertest against app: auth, words, driving results
+tests/hebrewText.test.js normalizeHebrew
+tests/helpers/testUser.js  signInTestUser() (token + user client), resetTestUser() (deletes that user's user_words)
 lib/supabase.js          `supabase` (anon, public data) + createUserClient(token) (per-request, RLS as the user)
 lib/HttpError.js         class HttpError(status, message)
 lib/paginate.js          paginate(query, {page, limit}) → { data, page, limit, total, hasMore }
@@ -111,6 +117,7 @@ driving.js      drivingController.js  drivingService.js
 | `DELETE /words/:id` | ✓ | validateId | 204 / 404 |
 | `POST /driving/results` | ✓ | validateQuestionResult | 201 `{ data: { isCorrect, correctAnswer } }` |
 | `GET /packs` | – | | `{ data }` active Packs with `itemCount` |
+| `GET /packs/mine` | ✓ | | `{ data }` [{ pack_id, slug, added_at, newItemCount }] |
 | `GET /packs/:slug` | – | | `{ data }` Pack + `items` by position / 404 |
 | `POST /packs/:slug/add` | ✓ | | 201 `{ data: { added, skipped } }` / 404 |
 
@@ -149,8 +156,8 @@ The loose `supabase/*.sql` files are run manually in the Supabase SQL Editor (or
 | Header / nav / language toggle / footer | `App.jsx` |
 | Dark mode, font size | `App.jsx` state + `SettingsMenu.jsx` |
 | Any frontend data call | `src/lib/supabaseClient.js` |
-| New API endpoint | `backend/routes` → `controllers` → `services`, validation in `middleware/validation.js`, mount in `backend/index.js` |
-| Who may call the API (CORS) | `CORS_ORIGIN` env on Render + `backend/index.js` |
+| New API endpoint | `backend/routes` → `controllers` → `services`, validation in `middleware/validation.js`, mount in `backend/app.js` |
+| Who may call the API (CORS) | `CORS_ORIGIN` env on Render + `backend/app.js` |
 | Colors / fonts / animations | `tailwind.config.js`; card classes in `src/index.css` |
 | Speech behaviour | `src/lib/speech.js` (button: `components/Speaker.jsx`) |
 | Hebrew answer checking | `src/lib/hebrewText.js` |

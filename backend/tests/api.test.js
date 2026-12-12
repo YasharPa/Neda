@@ -1,9 +1,7 @@
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { signInTestUser, resetTestUser } from "./helpers/auth.js";
-
-// app נטען רק אחרי שהסביבה (מ-vitest.config.js) כבר קיימת, כי lib/supabase.js קורא אותה בזמן הטעינה
-const { default: app } = await import("../app.js");
+import { signInTestUser, resetTestUser } from "./helpers/testUser.js";
+import app from "../app.js";
 
 let token;
 let userClient;
