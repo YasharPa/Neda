@@ -4,7 +4,7 @@ import { createUserClient } from "../../lib/supabase.js";
 // מתחבר כמשתמש הבדיקה ומחזיר טוקן טרי + לקוח שפועל כמוהו (RLS מגביל לשורות שלו)
 export const signInTestUser = async () => {
   if (!process.env.TEST_USER_EMAIL || !process.env.TEST_USER_PASSWORD) {
-    throw new Error("missing TEST_USER_EMAIL / TEST_USER_PASSWORD: create backend/.env.test from .env.test.example");
+    throw new Error("missing TEST_USER_EMAIL / TEST_USER_PASSWORD: create backend/.env.test (variables listed in CLAUDE.md)");
   }
   // לקוח נפרד בכוונה: התחברות דרך `supabase` המשותף מ-lib הייתה שומרת בו את הסשן,
   // ואז גם הקריאות הציבוריות של האפליקציה בבדיקות היו רצות כמשתמש הבדיקה

@@ -5,7 +5,7 @@ import { defineConfig } from "vitest/config";
 // טוען את .env.test (מחוץ ל-git) ומעביר את המשתנים לבדיקות
 const envFile = new URL("./.env.test", import.meta.url);
 if (!existsSync(envFile)) {
-  console.warn("backend/.env.test not found - API tests need it (see .env.test.example)");
+  console.warn("backend/.env.test not found - API tests need it (variables listed in CLAUDE.md)");
 }
 const env = existsSync(envFile) ? parseEnv(readFileSync(envFile, "utf8")) : {};
 
