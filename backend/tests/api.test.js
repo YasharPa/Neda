@@ -7,6 +7,8 @@ const { default: app } = await import("../app.js");
 
 let token;
 let userClient;
+let userId;
+const FAKE_USER_ID = "00000000-0000-0000-0000-000000000000";
 const auth = () => ({ Authorization: `Bearer ${token}` });
 
 const newWord = {
@@ -17,7 +19,7 @@ const newWord = {
 };
 
 beforeAll(async () => {
-  ({ token, userClient } = await signInTestUser());
+  ({ token, userClient, userId } = await signInTestUser());
   await resetTestUser(userClient);
 });
 
@@ -57,10 +59,10 @@ describe("words", () => {
     const created = await request(app)
       .post("/api/words")
       .set(auth())
-      .send({ ...newWord, user_id: "00000000-0000-0000-0000-000000000000" });
+      .send({ ...newWord, user_id: FAKE_USER_ID });
     expect(created.status).toBe(201);
     const { id, user_id } = created.body.data;
-    expect(user_id).not.toBe("00000000-0000-0000-0000-000000000000");
+    expect(user_id).toBe(userId);
 
     const got = await request(app).get(`/api/words/${id}`).set(auth());
     expect(got.status).toBe(200);
@@ -122,6 +124,7 @@ describe("driving results", () => {
     const { data: question, error } = await userClient
       .from("driving_questions")
       .select("id, correct_answer")
+      .eq("is_active", true)
       .limit(1)
       .single();
     expect(error).toBeNull();
