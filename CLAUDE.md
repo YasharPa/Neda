@@ -20,12 +20,11 @@ Backend has Vitest API tests (`npm test` in `backend/`); the frontend has none. 
 | root | `npm run lint` | ESLint flat config (`no-unused-vars` ignores names starting with a capital or `_`) |
 | `backend/` | `npm run dev` | `node --watch --env-file=.env index.js` on :3000 |
 | `backend/` | `npm start` | production start (Render; env comes from the host) |
-| `backend/` | `npm test` | Vitest + Supertest API tests (auth, words, driving results, `normalizeHebrew`). Sign in as a dedicated test user from gitignored `backend/.env.test` (copy `.env.test.example`); each run deletes that user's `user_words`. Runs against the live Supabase. |
-| `backend/` | `powershell -ExecutionPolicy Bypass -File .\test-packs.ps1` | manual API tests for `/api/packs` (not covered by Vitest). Needs a user JWT in gitignored `backend/.token` (from browser Local Storage `sb-<ref>-auth-token` → `access_token`, expires ~1h). |
+| `backend/` | `npm test` | Vitest + Supertest API tests (auth, words, driving results, Packs, `normalizeHebrew`). Sign in as a dedicated test user from gitignored `backend/.env.test` (copy `.env.test.example`); each run deletes that user's `user_words`. Runs against the live Supabase. |
 
 `.claude/launch.json` has preview configs `vite-dev` (5173) and `backend` (3000). For full local work run both.
 
-**Env vars** (never commit `.env`, `backend/.env`, `backend/.env.test`, `backend/.token`):
+**Env vars** (never commit `.env`, `backend/.env`, `backend/.env.test`):
 - root `.env`: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, optional `VITE_API_URL` (empty locally → relative `/api` through the Vite proxy; set to the Render URL on Vercel).
 - `backend/.env`: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `CORS_ORIGIN` (comma-separated list, **required** — the server throws on start without it), optional `PORT` (default 3000).
 - `backend/.env.test` (tests only): the same `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `CORS_ORIGIN` plus `TEST_USER_EMAIL`, `TEST_USER_PASSWORD` of the dedicated test user.
@@ -84,6 +83,7 @@ app.js                   the Express app (default export): setup + mounting. Ord
 index.js                 imports app and calls listen (PORT, default 3000)
 vitest.config.js         loads backend/.env.test into the tests; test files run one at a time (shared test user)
 tests/api.test.js        Supertest against app: auth, words, driving results
+tests/packs.test.js      Supertest against app: Pack reads, adding a Pack, /packs/mine
 tests/hebrewText.test.js normalizeHebrew
 tests/helpers/testUser.js  signInTestUser() (token + user client), resetTestUser() (deletes that user's user_words)
 lib/supabase.js          `supabase` (anon, public data) + createUserClient(token) (per-request, RLS as the user)
