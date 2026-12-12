@@ -31,3 +31,5 @@ server/.env
 .env
 .token
 server/
+# backend test credentials
+.env.test

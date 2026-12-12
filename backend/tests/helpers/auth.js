@@ -1,0 +1,32 @@
+import { createClient } from "@supabase/supabase-js";
+
+// מתחבר כמשתמש הבדיקה ומחזיר טוקן טרי + לקוח שפועל כמוהו (RLS מגביל לשורות שלו)
+export const signInTestUser = async () => {
+  const client = createClient(
+    process.env.SUPABASE_URL,
+    process.env.SUPABASE_ANON_KEY,
+  );
+  const { data, error } = await client.auth.signInWithPassword({
+    email: process.env.TEST_USER_EMAIL,
+    password: process.env.TEST_USER_PASSWORD,
+  });
+  if (error) throw new Error(`test user sign-in failed: ${error.message}`);
+
+  const token = data.session.access_token;
+  const userClient = createClient(
+    process.env.SUPABASE_URL,
+    process.env.SUPABASE_ANON_KEY,
+    { global: { headers: { Authorization: `Bearer ${token}` } } },
+  );
+  return { token, userClient, userId: data.user.id };
+};
+
+// מוחק את המילים של משתמש הבדיקה. RLS מבטיח שנמחקות רק שורות שלו.
+// (תוצאות חידון אין מדיניות מחיקה, ולכן הן לא מתאפסות - הבדיקות לא תלויות בהן)
+export const resetTestUser = async (userClient) => {
+  const { error } = await userClient
+    .from("user_words")
+    .delete()
+    .not("id", "is", null);
+  if (error) throw error;
+};
