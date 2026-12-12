@@ -9,7 +9,7 @@ Guidance for Claude Code in this repository. Section 1 is a map for finding thin
 - **Backend** (`backend/`): Node + **Express 5** API (ES modules), deployed on **Render** → https://neda-api-l3lv.onrender.com (root dir `backend`). Free tier — first request after idle is slow (cold start).
 - **Supabase** (Postgres + Auth + Storage) holds all data. Some features go through the Express API, the rest still query Supabase directly from the browser (see "Who talks to what").
 
-No test suite. UI language is Hebrew/Persian, RTL.
+Backend has Vitest API tests (`npm test` in `backend/`); the frontend has none. UI language is Hebrew/Persian, RTL.
 
 ## Commands
 
@@ -20,7 +20,8 @@ No test suite. UI language is Hebrew/Persian, RTL.
 | root | `npm run lint` | ESLint flat config (`no-unused-vars` ignores names starting with a capital or `_`) |
 | `backend/` | `npm run dev` | `node --watch --env-file=.env index.js` on :3000 |
 | `backend/` | `npm start` | production start (Render; env comes from the host) |
-| `backend/` | `powershell -ExecutionPolicy Bypass -File .\test-words.ps1` | manual API tests for `/api/words` (also `test-driving.ps1`). Need a user JWT in gitignored `backend/.token` (from browser Local Storage `sb-<ref>-auth-token` → `access_token`, expires ~1h). `test-driving.ps1` really writes results. |
+| `backend/` | `npm test` | Vitest + Supertest API tests (auth, words, driving results, `normalizeHebrew`). Sign in as a dedicated test user from gitignored `backend/.env.test` (copy `.env.test.example`); each run deletes that user's `user_words`. Runs against the live Supabase. |
+| `backend/` | `powershell -ExecutionPolicy Bypass -File .\test-packs.ps1` | manual API tests for `/api/packs` (not covered by Vitest). Needs a user JWT in gitignored `backend/.token` (from browser Local Storage `sb-<ref>-auth-token` → `access_token`, expires ~1h). |
 
 `.claude/launch.json` has preview configs `vite-dev` (5173) and `backend` (3000). For full local work run both.
 
