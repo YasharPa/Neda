@@ -19,8 +19,8 @@ const PackCard = ({ pack, addition, language, translate, onSelect }) => {
       onClick={() => onSelect(pack)}
       className="glass-card glass-card-interactive group relative overflow-hidden p-5 text-right flex items-start gap-4 w-full hover:-translate-y-0.5 transition-all duration-200"
     >
-      <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-emerald-400 to-green-500"></div>
-      <div className="w-12 h-12 shrink-0 rounded-2xl bg-emerald-50 dark:bg-emerald-900/30 flex items-center justify-center text-2xl">
+      <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-brand-400 to-brand-600"></div>
+      <div className="w-12 h-12 shrink-0 rounded-2xl bg-brand-50 dark:bg-brand-900/30 flex items-center justify-center text-2xl">
         {pack.icon}
       </div>
       <div className="flex-1 min-w-0 flex flex-col gap-1">
@@ -35,7 +35,7 @@ const PackCard = ({ pack, addition, language, translate, onSelect }) => {
             {fillText(t?.itemCount || "{count} פריטים", { count: pack.itemCount })}
           </span>
           {addition && (
-            <span className="inline-flex items-center gap-1 px-3 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300">
+            <span className="inline-flex items-center gap-1 px-3 py-0.5 rounded-full text-xs font-semibold bg-brand-100 text-brand-700 dark:bg-brand-900/30 dark:text-brand-300">
               <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
               {t?.added || "נוספה למילים שלי"}
             </span>

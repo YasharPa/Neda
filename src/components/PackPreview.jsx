@@ -130,7 +130,7 @@ const PackPreview = ({
           {result && (
             <p
               role="status"
-              className="m-0 rounded-xl px-4 py-3 bg-emerald-50 text-emerald-700 dark:bg-emerald-900/20 dark:text-emerald-300 font-medium"
+              className="m-0 rounded-xl px-4 py-3 bg-brand-50 text-brand-700 dark:bg-brand-900/20 dark:text-brand-300 font-medium"
             >
               {fillText(
                 t?.addResult || "נוספו {added} מילים, {skipped} כבר היו אצלך",
@@ -147,7 +147,7 @@ const PackPreview = ({
                   key={item.id}
                   className={`rounded-2xl p-4 border flex flex-col gap-1 ${
                     owned
-                      ? "bg-emerald-50/60 border-emerald-200 dark:bg-emerald-900/10 dark:border-emerald-900/50"
+                      ? "bg-brand-50/60 border-brand-200 dark:bg-brand-900/10 dark:border-brand-900/50"
                       : "bg-slate-50 border-slate-200 dark:bg-dark-surface dark:border-dark-border"
                   }`}
                 >
@@ -155,7 +155,7 @@ const PackPreview = ({
                     <span className="text-lg font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
                       {item.hebrew}
                       {owned && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-brand-100 text-brand-700 dark:bg-brand-900/30 dark:text-brand-300">
                           <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
                           {t?.alreadyHave || "כבר יש לך"}
                         </span>

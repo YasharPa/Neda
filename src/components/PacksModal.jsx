@@ -62,7 +62,7 @@ const PacksModal = ({
         aria-label={title}
         className="glass-card !rounded-3xl !bg-white dark:!bg-dark-bg shadow-2xl relative w-full max-w-2xl max-h-[85vh] flex flex-col animate-formSlideIn overflow-hidden"
       >
-        <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-emerald-400 to-green-500"></div>
+        <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-brand-400 to-brand-600"></div>
 
         <button
           type="button"
