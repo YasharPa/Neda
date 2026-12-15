@@ -90,6 +90,7 @@ lib/supabase.js          `supabase` (anon, public data) + createUserClient(token
 lib/HttpError.js         class HttpError(status, message)
 lib/paginate.js          paginate(query, {page, limit}) → { data, page, limit, total, hasMore }
 lib/hebrewText.js        normalizeHebrew() — copy of the frontend rule (Pack duplicate check)
+lib/blankWord.js         blankWord(sentence, target) → sentence with "___" or null (Word cloze rules)
 middleware/requireAuth.js  Bearer token → req.user + req.supabase, else HttpError 401
 middleware/validation.js   validateId, validateWord, validateDifficulty, validatePagination, validateQuestionResult
 middleware/error.js      HttpError → its status; bad JSON → 400; anything else → log + 500
@@ -97,6 +98,7 @@ middleware/logger.js     "METHOD url status ms"
 routes/       → controllers/        → services/
 signs.js        signsController.js    signsService.js
 packs.js        packsController.js    packsService.js
+cloze.js        clozeController.js    clozeService.js
 words.js        wordsController.js    wordsService.js
 driving.js      drivingController.js  drivingService.js
 ```
@@ -120,6 +122,7 @@ driving.js      drivingController.js  drivingService.js
 | `GET /packs/mine` | ✓ | | `{ data }` [{ pack_id, slug, added_at, newItemCount }] |
 | `GET /packs/:slug` | – | | `{ data }` Pack + `items` by position / 404 |
 | `POST /packs/:slug/add` | ✓ | | 201 `{ data: { added, skipped } }` / 404 |
+| `GET /cloze-sentences` | – | | `{ data: [{ source: "pack", sourceId, sentence, answer, translation, fullSentence }], skippedMyWords }` (Pack items only for now) |
 
 Errors are always `{ error: "message" }`.
 
