@@ -31,7 +31,7 @@ const getPackSentences = async (supabase) => {
 };
 
 // משפטי השלמת-מילה מהמילים של המשתמש (RLS מגביל לשורות שלו).
-// words: כל המילים שלו; sentences: אלה שאפשר לבנות מהן שאלה; skipped: כמה לא
+// sentences: המילים שאפשר לבנות מהן שאלה; skipped: כמה לא
 // (אין משפט, או שהמילה לא מופיעה בו). כמו בחבילות, בקריאה אחת (עד 1000 שורות).
 const getMyWordsSentences = async (userSupabase) => {
   const { data, error } = await userSupabase
@@ -57,7 +57,7 @@ const getMyWordsSentences = async (userSupabase) => {
     ];
   });
 
-  return { words: data, sentences, skipped: data.length - sentences.length };
+  return { sentences, skipped: data.length - sentences.length };
 };
 
 // userSupabase: ה-client של המשתמש המחובר, או undefined לאורח
@@ -67,8 +67,9 @@ export const getClozeSentences = async (supabase, userSupabase) => {
 
   const mine = await getMyWordsSentences(userSupabase);
 
-  // פריט חבילה שהמילה שלו כבר ב"המילים שלי" מופיע רק פעם אחת, כמילה שלי
-  const myHebrew = new Set(mine.words.map((word) => normalizeHebrew(word.hebrew)));
+  // פריט חבילה שהמילה שלו כבר ב"המילים שלי" מופיע רק פעם אחת, כמילה שלי.
+  // מילה שלי שאי אפשר לבנות ממנה שאלה לא מסתירה את פריט החבילה - אחרת המילה לא תופיע בכלל
+  const myHebrew = new Set(mine.sentences.map((item) => normalizeHebrew(item.answer)));
   const packOnly = packSentences.filter(
     (item) => !myHebrew.has(normalizeHebrew(item.answer)),
   );
