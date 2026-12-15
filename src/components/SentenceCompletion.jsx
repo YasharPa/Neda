@@ -1,10 +1,12 @@
 import { useState, useEffect, useMemo, useRef } from "react";
+import { Link } from "react-router-dom";
 import { useSentceCompleation } from "../hooks/useSentcesCompletion";
 import { useAuth } from "../hooks/useAuth";
 import { sentenceCompletionAPI } from "../lib/supabaseClient";
 import { shuffleArray } from "../lib/shuffle";
 import { buildRound } from "../lib/buildRound";
 import { useClozeSentences } from "../hooks/useClozeSentences";
+import { fillText } from "../lib/fillText";
 import { shouldIgnoreShortcut } from "../lib/keyboard";
 import LoadingSpinner from "./LoadingSpinner";
 import Speaker from "./Speaker";
@@ -20,7 +22,7 @@ const isCloze = (question) => question.kind === "cloze";
 const getCorrectOption = (question) =>
   question.options.find((opt) => opt.key === question.correctAnswer);
 
-export default function SentenceCompletion({ translate, language }) {
+export default function SentenceCompletion({ translate, language, onLogin }) {
   const t = translate.sentenceCompletion;
   const { user } = useAuth();
   const { questions, loading, error, fetchData } = useSentceCompleation();
@@ -30,7 +32,7 @@ export default function SentenceCompletion({ translate, language }) {
   const [questionCount, setQuestionCount] = useState(10);
   const [includeWriting, setIncludeWriting] = useState(true);
   const [starting, setStarting] = useState(false);
-  const { loadItems: loadClozeItems } = useClozeSentences(user);
+  const { loadItems: loadClozeItems, skippedMyWords } = useClozeSentences(user);
 
   const [round, setRound] = useState([]);
   const [current, setCurrent] = useState(0);
@@ -428,6 +430,30 @@ export default function SentenceCompletion({ translate, language }) {
             {t.writingOff}
           </OptionButton>
         </SettingRow>
+
+        {includeWriting && !user && (
+          <p className="m-0 text-sm text-slate-600 dark:text-dark-muted flex flex-wrap items-center gap-2">
+            {t.guestWritingHint}
+            <button
+              onClick={onLogin}
+              className="font-bold text-brand-700 dark:text-brand-300 underline underline-offset-2 hover:text-brand-500"
+            >
+              {t.guestSignIn}
+            </button>
+          </p>
+        )}
+
+        {includeWriting && user && skippedMyWords > 0 && (
+          <p className="m-0 text-sm text-slate-600 dark:text-dark-muted flex flex-wrap items-center gap-2">
+            {fillText(t.skippedWords, { count: skippedMyWords })}
+            <Link
+              to="/practice/vocabulary"
+              className="font-bold text-brand-700 dark:text-brand-300 underline underline-offset-2 hover:text-brand-500"
+            >
+              {t.skippedWordsLink}
+            </Link>
+          </p>
+        )}
 
         <SettingRow label={t.questionCount}>
           {QUESTION_COUNTS.map((count) => (

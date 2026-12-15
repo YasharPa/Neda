@@ -1,16 +1,26 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { clozeAPI } from "../lib/supabaseClient";
 
 // כמה זמן מחכים לשרת (Render מתעורר לאט) לפני שמתחילים סבב בלי שאלות כתיבה
 const MAX_WAIT_MS = 4000;
 
 // טוען את משפטי השלמת-המילה ברקע כבר במסך ההגדרות, כדי שהסבב לא יחכה להם.
-// loadItems() מחזיר את הפריטים, או [] אם השרת איטי או נכשל - כתיבה לעולם לא חוסמת תרגול
+// loadItems() מחזיר את הפריטים, או [] אם השרת איטי או נכשל - כתיבה לעולם לא חוסמת תרגול.
+// skippedMyWords: כמה מהמילים של המשתמש לא נכנסו (0 לאורח, ולפני שהתשובה הגיעה)
 export function useClozeSentences(user) {
   const promiseRef = useRef(null);
+  const [skippedMyWords, setSkippedMyWords] = useState(0);
 
   useEffect(() => {
-    promiseRef.current = clozeAPI.getSentences().then(({ data }) => data ?? []);
+    let ignore = false;
+    setSkippedMyWords(0);
+    promiseRef.current = clozeAPI.getSentences().then(({ data, skippedMyWords: skipped }) => {
+      if (!ignore) setSkippedMyWords(skipped ?? 0);
+      return data ?? [];
+    });
+    return () => {
+      ignore = true;
+    };
   }, [user]);
 
   const loadItems = () => {
@@ -18,5 +28,5 @@ export function useClozeSentences(user) {
     return Promise.race([promiseRef.current ?? Promise.resolve([]), timeout]);
   };
 
-  return { loadItems };
+  return { loadItems, skippedMyWords };
 }

@@ -18,7 +18,12 @@ const toClozeQuestion = (item) => ({
 // questionCount יכול להיות "all": אז משתמשים בכל שאלות הרב-ברירה, ומוסיפים להן מקומות להשלמת מילה
 export const buildRound = (multipleChoice, clozeItems, questionCount) => {
   const choicePool = shuffleArray(multipleChoice);
-  const clozePool = shuffleArray(clozeItems).map(toClozeQuestion);
+  // המילים שלי קודם (מעורבבות), אחריהן שאר המשפטים מעורבבים
+  const isMine = (item) => item.source === "myWords";
+  const clozePool = [
+    ...shuffleArray(clozeItems.filter(isMine)),
+    ...shuffleArray(clozeItems.filter((item) => !isMine(item))),
+  ].map(toClozeQuestion);
 
   const total =
     questionCount === "all"

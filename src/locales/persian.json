@@ -334,7 +334,11 @@
     "correctWord": "درست",
     "wrongWord": "نادرست",
     "theWordIs": "کلمه این است",
-    "keyboardHintWriting": "Enter برای بررسی و سؤال بعدی"
+    "keyboardHintWriting": "Enter برای بررسی و سؤال بعدی",
+    "guestWritingHint": "وارد شوید تا کلمه‌های خودتان را هم تمرین کنید.",
+    "guestSignIn": "ورود",
+    "skippedWords": "{count} مورد از کلمه‌های شما وارد سؤال‌های نوشتاری نشد، چون کلمه در جملهٔ مثالش نیست.",
+    "skippedWordsLink": "اصلاح در کلمه‌های من"
   },
   "auth": {
     "signIn": "ورود",

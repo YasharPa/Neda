@@ -323,7 +323,11 @@
     "correctWord": "נכון",
     "wrongWord": "לא נכון",
     "theWordIs": "המילה היא",
-    "keyboardHintWriting": "Enter לבדיקה ולשאלה הבאה"
+    "keyboardHintWriting": "Enter לבדיקה ולשאלה הבאה",
+    "guestWritingHint": "התחברו כדי לתרגל גם את המילים שלכם.",
+    "guestSignIn": "התחברות",
+    "skippedWords": "{count} מהמילים שלך לא נכנסו לשאלות כתיבה, כי המילה לא מופיעה במשפט הדוגמה שלה.",
+    "skippedWordsLink": "לתיקון במילים שלי"
   },
   "auth": {
     "signIn": "התחבר",
