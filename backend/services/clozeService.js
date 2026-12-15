@@ -1,4 +1,5 @@
 import { blankWord } from "../lib/blankWord.js";
+import { normalizeHebrew } from "../lib/hebrewText.js";
 
 // משפטי השלמת-מילה מדוגמאות של פריטי חבילה בחבילות פעילות.
 // פריט שאי אפשר להסתיר בו את המילה (ראו blankWord) לא נכלל.
@@ -29,9 +30,48 @@ const getPackSentences = async (supabase) => {
   });
 };
 
-export const getClozeSentences = async (supabase) => {
-  const data = await getPackSentences(supabase);
+// משפטי השלמת-מילה מהמילים של המשתמש (RLS מגביל לשורות שלו).
+// words: כל המילים שלו; sentences: אלה שאפשר לבנות מהן שאלה; skipped: כמה לא
+// (אין משפט, או שהמילה לא מופיעה בו). כמו בחבילות, בקריאה אחת (עד 1000 שורות).
+const getMyWordsSentences = async (userSupabase) => {
+  const { data, error } = await userSupabase
+    .from("user_words")
+    .select("id, hebrew, persian, example_sentence")
+    .order("created_at", { ascending: true });
 
-  // skippedMyWords יתמלא כשיתווספו המילים שלי (אורחים: תמיד 0)
-  return { data, skippedMyWords: 0 };
+  if (error) throw error;
+
+  const sentences = data.flatMap((word) => {
+    const sentence = blankWord(word.example_sentence, word.hebrew);
+    if (sentence === null) return [];
+
+    return [
+      {
+        source: "myWords",
+        sourceId: word.id,
+        sentence,
+        answer: word.hebrew,
+        translation: word.persian,
+        fullSentence: word.example_sentence,
+      },
+    ];
+  });
+
+  return { words: data, sentences, skipped: data.length - sentences.length };
+};
+
+// userSupabase: ה-client של המשתמש המחובר, או undefined לאורח
+export const getClozeSentences = async (supabase, userSupabase) => {
+  const packSentences = await getPackSentences(supabase);
+  if (!userSupabase) return { data: packSentences, skippedMyWords: 0 };
+
+  const mine = await getMyWordsSentences(userSupabase);
+
+  // פריט חבילה שהמילה שלו כבר ב"המילים שלי" מופיע רק פעם אחת, כמילה שלי
+  const myHebrew = new Set(mine.words.map((word) => normalizeHebrew(word.hebrew)));
+  const packOnly = packSentences.filter(
+    (item) => !myHebrew.has(normalizeHebrew(item.answer)),
+  );
+
+  return { data: [...mine.sentences, ...packOnly], skippedMyWords: mine.skipped };
 };
