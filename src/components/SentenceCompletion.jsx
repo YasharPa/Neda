@@ -82,7 +82,7 @@ export default function SentenceCompletion({ translate, language, onLogin }) {
     setStarting(true);
     const clozeItems = includeWriting ? await loadClozeItems() : [];
     setStarting(false);
-    startRound(buildRound(available, clozeItems, questionCount));
+    startRound(buildRound(available, clozeItems, questionCount, includeWriting));
   };
 
   const resetRound = () => {
