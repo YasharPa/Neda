@@ -3,38 +3,22 @@ import { useSentceCompleation } from "../hooks/useSentcesCompletion";
 import { useAuth } from "../hooks/useAuth";
 import { sentenceCompletionAPI } from "../lib/supabaseClient";
 import { shuffleArray } from "../lib/shuffle";
+import { buildRound } from "../lib/buildRound";
+import { useClozeSentences } from "../hooks/useClozeSentences";
 import { shouldIgnoreShortcut } from "../lib/keyboard";
 import LoadingSpinner from "./LoadingSpinner";
 import Speaker from "./Speaker";
 import { OptionButton, SettingRow } from "./SetupOptions";
+import WordClozeQuestion, { Sentence } from "./WordClozeQuestion";
+import { BLANK, checkClozeAnswer, withoutBlank } from "../lib/clozeText";
 
 const DIFFICULTIES = ["all", "easy", "medium", "hard"];
 const QUESTION_COUNTS = [10, 20, "all"];
-const BLANK = "___";
+
+const isCloze = (question) => question.kind === "cloze";
 
 const getCorrectOption = (question) =>
   question.options.find((opt) => opt.key === question.correctAnswer);
-
-// טקסט להקראה בלי המילה החסרה – במקום החסר יש הפסקה קצרה
-const withoutBlank = (text) => text.replace(BLANK, " ... ").replace(/\s+/g, " ").trim();
-
-// משפט עם החסר, או עם התשובה הנכונה בתוכו אחרי שענו
-const Sentence = ({ text, fill }) => {
-  const [before, after] = text.split(BLANK);
-  return (
-    <>
-      {before}
-      {fill ? (
-        <span className="text-emerald-600 dark:text-emerald-400 underline decoration-2 underline-offset-8">
-          {fill}
-        </span>
-      ) : (
-        <span className="inline-block min-w-[4rem] border-b-4 border-brand-400 mx-1 align-baseline">&nbsp;</span>
-      )}
-      {after}
-    </>
-  );
-};
 
 export default function SentenceCompletion({ translate, language }) {
   const t = translate.sentenceCompletion;
@@ -44,10 +28,15 @@ export default function SentenceCompletion({ translate, language }) {
   const [difficulty, setDifficulty] = useState("all");
   const [topic, setTopic] = useState("all");
   const [questionCount, setQuestionCount] = useState(10);
+  const [includeWriting, setIncludeWriting] = useState(true);
+  const [starting, setStarting] = useState(false);
+  const { loadItems: loadClozeItems } = useClozeSentences(user);
 
   const [round, setRound] = useState([]);
   const [current, setCurrent] = useState(0);
   const [selected, setSelected] = useState(null);
+  // תוצאת שאלת השלמת מילה: null לפני שענו, אחרי כן { typed, isCorrect }
+  const [clozeResult, setClozeResult] = useState(null);
   const [answers, setAnswers] = useState([]);
   const [finished, setFinished] = useState(false);
   const [saveError, setSaveError] = useState(false);
@@ -75,9 +64,10 @@ export default function SentenceCompletion({ translate, language }) {
 
   const startRound = (list, { isRetry = false } = {}) => {
     // גם סדר התשובות מתערבב, כדי שלא יזכרו מיקום
-    setRound(list.map((q) => ({ ...q, options: shuffleArray(q.options) })));
+    setRound(list.map((q) => (isCloze(q) ? q : { ...q, options: shuffleArray(q.options) })));
     setCurrent(0);
     setSelected(null);
+    setClozeResult(null);
     setAnswers([]);
     setFinished(false);
     setSaveError(false);
@@ -85,9 +75,12 @@ export default function SentenceCompletion({ translate, language }) {
     isRetryRef.current = isRetry;
   };
 
-  const handleStart = () => {
-    const shuffled = shuffleArray(available);
-    startRound(questionCount === "all" ? shuffled : shuffled.slice(0, questionCount));
+  const handleStart = async () => {
+    // אם השרת איטי או נכשל, loadClozeItems מחזיר [] והסבב מתחיל רק עם רב-ברירה
+    setStarting(true);
+    const clozeItems = includeWriting ? await loadClozeItems() : [];
+    setStarting(false);
+    startRound(buildRound(available, clozeItems, questionCount));
   };
 
   const resetRound = () => {
@@ -107,6 +100,13 @@ export default function SentenceCompletion({ translate, language }) {
   const currentQuestion = round[current];
   const isCorrect = selected !== null && selected === currentQuestion?.correctAnswer;
 
+  const handleClozeSubmit = (typed) => {
+    if (clozeResult !== null) return;
+    const isCorrect = checkClozeAnswer(currentQuestion, typed);
+    setClozeResult({ typed, isCorrect });
+    setAnswers((prev) => [...prev, { question: currentQuestion, isCorrect }]);
+  };
+
   const handleSelect = (key) => {
     if (selected !== null) return;
     setSelected(key);
@@ -122,6 +122,7 @@ export default function SentenceCompletion({ translate, language }) {
       return;
     }
     setSelected(null);
+    setClozeResult(null);
     setCurrent((prev) => prev + 1);
   };
 
@@ -135,11 +136,16 @@ export default function SentenceCompletion({ translate, language }) {
       .then(({ error }) => setSaveError(Boolean(error)));
   }, [finished, answers.length, correctCount, user]);
 
-  // קיצורי מקלדת: 1-4 לבחירה, Enter לשאלה הבאה
+  // קיצורי מקלדת: 1-4 לבחירה, Enter לשאלה הבאה.
+  // בשאלת כתיבה ספרות לא בוחרות תשובה (הן נכתבות בשדה), ו-Enter מעביר לשאלה הבאה רק אחרי שענו
   useEffect(() => {
     if (!currentQuestion || finished) return;
     const handleKey = (e) => {
       if (shouldIgnoreShortcut(e)) return;
+      if (isCloze(currentQuestion)) {
+        if (clozeResult !== null && e.key === "Enter") nextQuestion();
+        return;
+      }
       const index = Number(e.key) - 1;
       if (selected === null && index >= 0 && index < currentQuestion.options.length) {
         handleSelect(currentQuestion.options[index].key);
@@ -190,16 +196,30 @@ export default function SentenceCompletion({ translate, language }) {
             <h3 className="m-0 text-xl font-bold text-slate-800 dark:text-slate-100">{t.mistakes}</h3>
             {mistakes.map((q) => (
               <div key={q.id} className="p-4 rounded-2xl bg-white/60 dark:bg-black/20 border border-slate-200 dark:border-slate-700 flex flex-col gap-1">
-                <div className="flex items-center justify-between gap-3">
-                  <p className="m-0 text-lg font-bold text-slate-800 dark:text-slate-100">
-                    <Sentence text={q.question} fill={getCorrectOption(q).answer} />
-                  </p>
-                  <Speaker text={q.question.replace(BLANK, getCorrectOption(q).answer)} lang="he-IL" />
-                </div>
-                {/* הסבר בשפת הממשק בלבד, כמו בתיבת התשובה */}
-                <p className="m-0 text-slate-500 dark:text-slate-400">
-                  {language === "he" ? q.explanationInHE : q.explanationInFA}
-                </p>
+                {isCloze(q) ? (
+                  <>
+                    <div className="flex items-center justify-between gap-3">
+                      <p className="m-0 text-lg font-bold text-slate-800 dark:text-slate-100">
+                        <Sentence text={q.sentence} fill={q.answer} />
+                      </p>
+                      <Speaker text={q.fullSentence} lang="he-IL" />
+                    </div>
+                    <p className="m-0 text-slate-500 dark:text-slate-400">{q.translation}</p>
+                  </>
+                ) : (
+                  <>
+                    <div className="flex items-center justify-between gap-3">
+                      <p className="m-0 text-lg font-bold text-slate-800 dark:text-slate-100">
+                        <Sentence text={q.question} fill={getCorrectOption(q).answer} />
+                      </p>
+                      <Speaker text={q.question.replace(BLANK, getCorrectOption(q).answer)} lang="he-IL" />
+                    </div>
+                    {/* הסבר בשפת הממשק בלבד, כמו בתיבת התשובה */}
+                    <p className="m-0 text-slate-500 dark:text-slate-400">
+                      {language === "he" ? q.explanationInHE : q.explanationInFA}
+                    </p>
+                  </>
+                )}
               </div>
             ))}
           </div>
@@ -228,7 +248,8 @@ export default function SentenceCompletion({ translate, language }) {
   // ── מסך תרגול ──
 
   if (currentQuestion) {
-    const correctOption = getCorrectOption(currentQuestion);
+    const clozeQuestion = isCloze(currentQuestion);
+    const correctOption = clozeQuestion ? null : getCorrectOption(currentQuestion);
     const progress = Math.round((answers.length / round.length) * 100);
     const isLast = current + 1 >= round.length;
 
@@ -259,99 +280,113 @@ export default function SentenceCompletion({ translate, language }) {
         )}
 
         <div className="glass-card p-6 md:p-10 flex flex-col gap-8">
-          <div className="flex flex-col items-center gap-3">
-            {currentQuestion.topic && t.topics[currentQuestion.topic] && (
-              <span className="text-xs font-semibold bg-brand-100 dark:bg-brand-900/30 text-brand-700 dark:text-brand-300 px-3 py-1 rounded-full">
-                {t.topics[currentQuestion.topic]}
-              </span>
-            )}
-            <div className="w-full bg-brand-50/50 dark:bg-brand-900/20 p-6 rounded-2xl border border-brand-100 dark:border-brand-800/50 flex items-center gap-4">
-              {/* הקראת המשפט בלי המילה החסרה */}
-              <Speaker
-                text={withoutBlank(currentQuestion.question)}
-                lang="he-IL"
-                label={t.listenSentence}
-              />
-              <p className="flex-1 text-2xl md:text-3xl text-center font-bold text-slate-800 dark:text-slate-100 leading-relaxed m-0">
-                <Sentence
-                  text={currentQuestion.question}
-                  fill={selected !== null ? correctOption.answer : null}
-                />
-              </p>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {currentQuestion.options.map((option, index) => {
-              // מקום בצד שמאל של הכרטיס עבור הרמקול
-              let btnClass = "w-full text-lg md:text-xl p-4 pl-14 md:p-5 md:pl-14 rounded-2xl font-bold transition-all duration-300 border-2 flex items-center gap-3 ";
-              // תזוזה והגדלה על העוטף, כדי שהרמקול יזוז יחד עם הכרטיס
-              let wrapperClass = "relative transition-all duration-300 ";
-
-              if (selected === null) {
-                btnClass += "bg-white dark:bg-dark-surface border-slate-200 dark:border-slate-700 hover:border-brand-400 dark:hover:border-brand-500 text-slate-700 dark:text-slate-200 hover:shadow-md cursor-pointer";
-                wrapperClass += "hover:-translate-y-1";
-              } else if (selected === option.key) {
-                btnClass += isCorrect
-                  ? "bg-emerald-500 border-emerald-600 text-white shadow-lg shadow-emerald-500/30"
-                  : "bg-red-500 border-red-600 text-white shadow-lg shadow-red-500/30";
-                wrapperClass += "scale-[1.02]";
-              } else if (option.key === currentQuestion.correctAnswer) {
-                btnClass += "bg-emerald-100 dark:bg-emerald-900/40 border-emerald-400 dark:border-emerald-600 text-emerald-800 dark:text-emerald-300";
-              } else {
-                btnClass += "bg-slate-50 dark:bg-slate-800/50 border-slate-200 dark:border-slate-700 text-slate-400 dark:text-slate-500 cursor-not-allowed";
-                // העמעום על העוטף, כדי שגם הרמקול יתעמעם
-                wrapperClass += "opacity-50";
-              }
-
-              return (
-                <div key={option.key} className={wrapperClass}>
-                  <button
-                    className={btnClass}
-                    onClick={() => handleSelect(option.key)}
-                    disabled={selected !== null}
-                  >
-                    <span className="hidden md:inline text-sm opacity-50">{index + 1}</span>
-                    <span className="flex-1">{option.answer}</span>
-                  </button>
-                  {/* הקראת התשובה – לשמוע את ההבדל בין זכר לנקבה. ממוקם מעל הכרטיס ולא בתוכו, כי אסור כפתור בתוך כפתור */}
-                  <div className="absolute left-3 top-1/2 -translate-y-1/2">
-                    <Speaker text={option.answer} lang="he-IL" size="small" />
-                  </div>
+          {clozeQuestion ? (
+            <WordClozeQuestion
+              key={currentQuestion.id}
+              question={currentQuestion}
+              t={t}
+              result={clozeResult}
+              onSubmit={handleClozeSubmit}
+              onNext={nextQuestion}
+              nextLabel={isLast ? t.finish : translate.driving.quiz.nextQuestion}
+            />
+          ) : (
+            <>
+              <div className="flex flex-col items-center gap-3">
+                {currentQuestion.topic && t.topics[currentQuestion.topic] && (
+                  <span className="text-xs font-semibold bg-brand-100 dark:bg-brand-900/30 text-brand-700 dark:text-brand-300 px-3 py-1 rounded-full">
+                    {t.topics[currentQuestion.topic]}
+                  </span>
+                )}
+                <div className="w-full bg-brand-50/50 dark:bg-brand-900/20 p-6 rounded-2xl border border-brand-100 dark:border-brand-800/50 flex items-center gap-4">
+                  {/* הקראת המשפט בלי המילה החסרה */}
+                  <Speaker
+                    text={withoutBlank(currentQuestion.question)}
+                    lang="he-IL"
+                    label={t.listenSentence}
+                  />
+                  <p className="flex-1 text-2xl md:text-3xl text-center font-bold text-slate-800 dark:text-slate-100 leading-relaxed m-0">
+                    <Sentence
+                      text={currentQuestion.question}
+                      fill={selected !== null ? correctOption.answer : null}
+                    />
+                  </p>
                 </div>
-              );
-            })}
-          </div>
-
-          {selected !== null && (
-            <div className={`p-6 rounded-2xl flex flex-col gap-3 ${isCorrect ? "bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-800/50" : "bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800/50"} animate-slide-up`}>
-              <div className="flex items-center justify-between gap-3">
-                <p className={`text-xl font-bold m-0 ${isCorrect ? "text-emerald-700 dark:text-emerald-400" : "text-red-700 dark:text-red-400"}`}>
-                  {isCorrect
-                    ? translate.correctAnswer + "!"
-                    : translate.wrongAnswer + ". " + translate.theAnswerIs + ": " + correctOption.answer}
-                </p>
-                <Speaker text={currentQuestion.question.replace(BLANK, correctOption.answer)} lang="he-IL" />
               </div>
 
-              <p className="text-slate-700 dark:text-slate-300 text-lg m-0">
-                {language === "he" ? currentQuestion.explanationInHE : currentQuestion.explanationInFA}
-              </p>
-            </div>
-          )}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {currentQuestion.options.map((option, index) => {
+                  // מקום בצד שמאל של הכרטיס עבור הרמקול
+                  let btnClass = "w-full text-lg md:text-xl p-4 pl-14 md:p-5 md:pl-14 rounded-2xl font-bold transition-all duration-300 border-2 flex items-center gap-3 ";
+                  // תזוזה והגדלה על העוטף, כדי שהרמקול יזוז יחד עם הכרטיס
+                  let wrapperClass = "relative transition-all duration-300 ";
 
-          {selected !== null && (
-            <button
-              className="mt-2 w-full bg-brand-600 hover:bg-brand-500 text-white py-4 rounded-xl font-bold text-xl shadow-lg shadow-brand-500/20 hover:shadow-brand-500/40 transition-all hover:-translate-y-1 animate-slide-up"
-              onClick={nextQuestion}
-            >
-              {isLast ? t.finish : translate.driving.quiz.nextQuestion}
-            </button>
+                  if (selected === null) {
+                    btnClass += "bg-white dark:bg-dark-surface border-slate-200 dark:border-slate-700 hover:border-brand-400 dark:hover:border-brand-500 text-slate-700 dark:text-slate-200 hover:shadow-md cursor-pointer";
+                    wrapperClass += "hover:-translate-y-1";
+                  } else if (selected === option.key) {
+                    btnClass += isCorrect
+                      ? "bg-emerald-500 border-emerald-600 text-white shadow-lg shadow-emerald-500/30"
+                      : "bg-red-500 border-red-600 text-white shadow-lg shadow-red-500/30";
+                    wrapperClass += "scale-[1.02]";
+                  } else if (option.key === currentQuestion.correctAnswer) {
+                    btnClass += "bg-emerald-100 dark:bg-emerald-900/40 border-emerald-400 dark:border-emerald-600 text-emerald-800 dark:text-emerald-300";
+                  } else {
+                    btnClass += "bg-slate-50 dark:bg-slate-800/50 border-slate-200 dark:border-slate-700 text-slate-400 dark:text-slate-500 cursor-not-allowed";
+                    // העמעום על העוטף, כדי שגם הרמקול יתעמעם
+                    wrapperClass += "opacity-50";
+                  }
+
+                  return (
+                    <div key={option.key} className={wrapperClass}>
+                      <button
+                        className={btnClass}
+                        onClick={() => handleSelect(option.key)}
+                        disabled={selected !== null}
+                      >
+                        <span className="hidden md:inline text-sm opacity-50">{index + 1}</span>
+                        <span className="flex-1">{option.answer}</span>
+                      </button>
+                      {/* הקראת התשובה – לשמוע את ההבדל בין זכר לנקבה. ממוקם מעל הכרטיס ולא בתוכו, כי אסור כפתור בתוך כפתור */}
+                      <div className="absolute left-3 top-1/2 -translate-y-1/2">
+                        <Speaker text={option.answer} lang="he-IL" size="small" />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {selected !== null && (
+                <div className={`p-6 rounded-2xl flex flex-col gap-3 ${isCorrect ? "bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-800/50" : "bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800/50"} animate-slide-up`}>
+                  <div className="flex items-center justify-between gap-3">
+                    <p className={`text-xl font-bold m-0 ${isCorrect ? "text-emerald-700 dark:text-emerald-400" : "text-red-700 dark:text-red-400"}`}>
+                      {isCorrect
+                        ? translate.correctAnswer + "!"
+                        : translate.wrongAnswer + ". " + translate.theAnswerIs + ": " + correctOption.answer}
+                    </p>
+                    <Speaker text={currentQuestion.question.replace(BLANK, correctOption.answer)} lang="he-IL" />
+                  </div>
+
+                  <p className="text-slate-700 dark:text-slate-300 text-lg m-0">
+                    {language === "he" ? currentQuestion.explanationInHE : currentQuestion.explanationInFA}
+                  </p>
+                </div>
+              )}
+
+              {selected !== null && (
+                <button
+                  className="mt-2 w-full bg-brand-600 hover:bg-brand-500 text-white py-4 rounded-xl font-bold text-xl shadow-lg shadow-brand-500/20 hover:shadow-brand-500/40 transition-all hover:-translate-y-1 animate-slide-up"
+                  onClick={nextQuestion}
+                >
+                  {isLast ? t.finish : translate.driving.quiz.nextQuestion}
+                </button>
+              )}
+            </>
           )}
         </div>
 
         <p className="hidden md:block text-center text-xs text-slate-400 dark:text-slate-500 m-0">
-          {t.keyboardHint}
+          {clozeQuestion ? t.keyboardHintWriting : t.keyboardHint}
         </p>
       </div>
     );
@@ -385,6 +420,15 @@ export default function SentenceCompletion({ translate, language }) {
           </SettingRow>
         )}
 
+        <SettingRow label={t.includeWriting}>
+          <OptionButton active={includeWriting} onClick={() => setIncludeWriting(true)}>
+            {t.writingOn}
+          </OptionButton>
+          <OptionButton active={!includeWriting} onClick={() => setIncludeWriting(false)}>
+            {t.writingOff}
+          </OptionButton>
+        </SettingRow>
+
         <SettingRow label={t.questionCount}>
           {QUESTION_COUNTS.map((count) => (
             <OptionButton key={count} active={questionCount === count} onClick={() => setQuestionCount(count)}>
@@ -400,10 +444,10 @@ export default function SentenceCompletion({ translate, language }) {
         </span>
         <button
           onClick={handleStart}
-          disabled={available.length === 0}
+          disabled={available.length === 0 || starting}
           className="w-full sm:w-auto bg-brand-600 text-white rounded-xl py-4 px-12 text-lg font-bold transition-all duration-300 hover:bg-brand-500 shadow-lg shadow-brand-500/30 disabled:opacity-50 disabled:cursor-not-allowed"
         >
-          {t.start}
+          {starting ? t.preparing : t.start}
         </button>
       </div>
     </div>
