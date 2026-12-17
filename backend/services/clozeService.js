@@ -1,6 +1,26 @@
 import { blankWord } from "../lib/blankWord.js";
 import { normalizeHebrew } from "../lib/hebrewText.js";
 
+// הופכת שורות (פריטי חבילה או מילים שלי) לפריטי השלמת-מילה.
+// שורה שאי אפשר להסתיר בה את המילה (ראו blankWord) לא נכללת.
+// source: "pack" או "myWords"
+const toClozeItems = (rows, source) =>
+  rows.flatMap((row) => {
+    const sentence = blankWord(row.example_sentence, row.hebrew);
+    if (sentence === null) return [];
+
+    return [
+      {
+        source,
+        sourceId: row.id,
+        sentence,
+        answer: row.hebrew,
+        translation: row.persian,
+        fullSentence: row.example_sentence,
+      },
+    ];
+  });
+
 // משפטי השלמת-מילה מדוגמאות של פריטי חבילה בחבילות פעילות.
 // פריט שאי אפשר להסתיר בו את המילה (ראו blankWord) לא נכלל.
 // נקרא בבקשה אחת: PostgREST מחזיר עד 1000 שורות, ובחבילות יש כמה מאות פריטים.
@@ -13,21 +33,7 @@ const getPackSentences = async (supabase) => {
 
   if (error) throw error;
 
-  return data.flatMap((item) => {
-    const sentence = blankWord(item.example_sentence, item.hebrew);
-    if (sentence === null) return [];
-
-    return [
-      {
-        source: "pack",
-        sourceId: item.id,
-        sentence,
-        answer: item.hebrew,
-        translation: item.persian,
-        fullSentence: item.example_sentence,
-      },
-    ];
-  });
+  return toClozeItems(data, "pack");
 };
 
 // משפטי השלמת-מילה מהמילים של המשתמש (RLS מגביל לשורות שלו).
@@ -41,21 +47,7 @@ const getMyWordsSentences = async (userSupabase) => {
 
   if (error) throw error;
 
-  const sentences = data.flatMap((word) => {
-    const sentence = blankWord(word.example_sentence, word.hebrew);
-    if (sentence === null) return [];
-
-    return [
-      {
-        source: "myWords",
-        sourceId: word.id,
-        sentence,
-        answer: word.hebrew,
-        translation: word.persian,
-        fullSentence: word.example_sentence,
-      },
-    ];
-  });
+  const sentences = toClozeItems(data, "myWords");
 
   return { sentences, skipped: data.length - sentences.length };
 };
