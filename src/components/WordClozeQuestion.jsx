@@ -3,6 +3,7 @@ import { normalizeHebrew } from "../lib/hebrewText";
 import { BLANK, withoutBlank } from "../lib/clozeText";
 import { fillText } from "../lib/fillText";
 import Speaker from "./Speaker";
+import { primaryBtnClasses } from "../lib/buttonClasses";
 
 // משפט עם החסר, או עם התשובה הנכונה בתוכו אחרי שענו
 export const Sentence = ({ text, fill }) => {
@@ -97,7 +98,7 @@ export default function WordClozeQuestion({ question, t, result, onSubmit, onNex
                 <button
                   type="button"
                   onClick={() => setHintLevel((level) => level + 1)}
-                  className="text-sm font-medium px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                  className="text-sm font-bold px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 transition-colors"
                 >
                   {hintLevel === 0 ? t.hintButton : t.hintMore}
                 </button>
@@ -113,7 +114,7 @@ export default function WordClozeQuestion({ question, t, result, onSubmit, onNex
               type="button"
               onClick={submit}
               disabled={!canSubmit}
-              className="bg-brand-600 hover:bg-brand-500 text-white rounded-xl py-3 px-8 font-bold transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+              className={`py-3 px-8 ${primaryBtnClasses}`}
             >
               {t.checkAnswer}
             </button>
@@ -146,7 +147,7 @@ export default function WordClozeQuestion({ question, t, result, onSubmit, onNex
           </div>
 
           <button
-            className="mt-2 w-full bg-brand-600 hover:bg-brand-500 text-white py-4 rounded-xl font-bold text-xl shadow-lg shadow-brand-500/20 hover:shadow-brand-500/40 transition-all hover:-translate-y-1 animate-slide-up"
+            className={`mt-2 w-full py-4 text-xl hover:-translate-y-1 animate-slide-up ${primaryBtnClasses}`}
             onClick={onNext}
           >
             {nextLabel}
