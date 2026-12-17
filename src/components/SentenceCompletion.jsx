@@ -32,7 +32,9 @@ export default function SentenceCompletion({ translate, language, onLogin }) {
   const [questionCount, setQuestionCount] = useState(10);
   const [includeWriting, setIncludeWriting] = useState(true);
   const [starting, setStarting] = useState(false);
-  const { loadItems: loadClozeItems, skippedMyWords } = useClozeSentences(user);
+  const { items: clozeItems, loadItems: loadClozeItems, skippedMyWords } = useClozeSentences(user);
+  // עולה בכל התחלת סבב, כדי שהסבב הבא יעורבב מחדש
+  const [roundKey, setRoundKey] = useState(0);
 
   const [round, setRound] = useState([]);
   const [current, setCurrent] = useState(0);
@@ -61,6 +63,15 @@ export default function SentenceCompletion({ translate, language, onLogin }) {
     [questions, difficulty, topic],
   );
 
+  // הסבב שיתחיל בלחיצה על "התחל", כדי שמסך ההגדרות יציג את מספר השאלות האמיתי.
+  // null עד שמשפטי הכתיבה הגיעו (כשהכתיבה כבויה לא צריך לחכות להם)
+  const plannedRound = useMemo(() => {
+    if (includeWriting && clozeItems === null) return null;
+    return buildRound(available, includeWriting ? clozeItems : [], questionCount, includeWriting);
+    // roundKey: סבב חדש מעורבב מחדש
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [available, clozeItems, questionCount, includeWriting, roundKey]);
+
   const correctCount = answers.filter((a) => a.isCorrect).length;
   const mistakes = answers.filter((a) => !a.isCorrect).map((a) => a.question);
 
@@ -78,11 +89,17 @@ export default function SentenceCompletion({ translate, language, onLogin }) {
   };
 
   const handleStart = async () => {
-    // אם השרת איטי או נכשל, loadClozeItems מחזיר [] והסבב מתחיל רק עם רב-ברירה
+    setRoundKey((key) => key + 1);
+    if (plannedRound) {
+      startRound(plannedRound);
+      return;
+    }
+    // משפטי הכתיבה עוד לא הגיעו. אם השרת איטי או נכשל, loadClozeItems מחזיר []
+    // והסבב מתחיל רק עם רב-ברירה
     setStarting(true);
-    const clozeItems = includeWriting ? await loadClozeItems() : [];
+    const items = await loadClozeItems();
     setStarting(false);
-    startRound(buildRound(available, clozeItems, questionCount, includeWriting));
+    startRound(buildRound(available, items, questionCount, includeWriting));
   };
 
   const resetRound = () => {
@@ -467,6 +484,9 @@ export default function SentenceCompletion({ translate, language, onLogin }) {
       <div className="flex flex-col items-center gap-3">
         <span className="text-sm font-medium text-slate-600 dark:text-dark-muted">
           {available.length > 0 ? `${available.length} ${t.available}` : t.noQuestions}
+          {available.length > 0 &&
+            plannedRound &&
+            ` · ${fillText(t.roundSize, { count: plannedRound.length })}`}
         </span>
         <button
           onClick={handleStart}

@@ -326,8 +326,9 @@
     "keyboardHintWriting": "Enter לבדיקה ולשאלה הבאה",
     "guestWritingHint": "התחברו כדי לתרגל גם את המילים שלכם.",
     "guestSignIn": "התחברות",
-    "skippedWords": "{count} מהמילים שלך לא נכנסו לשאלות כתיבה, כי המילה לא מופיעה במשפט הדוגמה שלה.",
-    "skippedWordsLink": "לתיקון במילים שלי"
+    "skippedWords": "{count} מהמילים שלך לא נכנסו לשאלות כתיבה, כי אין להן משפט דוגמה או שהמילה לא מופיעה בו.",
+    "skippedWordsLink": "לתיקון במילים שלי",
+    "roundSize": "בסבב: {count} שאלות"
   },
   "auth": {
     "signIn": "התחבר",

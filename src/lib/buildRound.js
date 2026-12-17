@@ -30,9 +30,9 @@ const choiceToClozeQuestion = (question) => {
 };
 
 // בונה סבב: שאלות רב-ברירה, ואחרי כל ארבע מהן שאלת השלמת מילה, בתוך מספר השאלות שנבחר.
-// אם אין מספיק שאלות השלמת מילה, שאלת רב-ברירה ממלאת את המקום (ולהפך אם נגמרו רב-ברירה).
-// questionCount יכול להיות "all": אז משתמשים בכל שאלות הרב-ברירה, ומוסיפים להן מקומות להשלמת מילה
-// includeWriting=false: בלי שאלות כתיבה בכלל.
+// היחס ארבע לאחת נשמר תמיד: כשאחד הסוגים נגמר, הסבב נגמר (ויכול לצאת קצר מהמספר שנבחר).
+// אין שאלות השלמת מילה בכלל (כתיבה כבויה, או שהשרת לא ענה): סבב של רב-ברירה בלבד.
+// questionCount יכול להיות "all": ממשיכים כל עוד יש שאלה מהסוג שהמקום הבא צריך.
 // סדר מקורות הכתיבה: המילים שלי (מעורבבות), ואז תערובת אקראית של משפטי חבילות
 // ושאלות רב-ברירה שמתאימות לכתיבה. שאלה כזו מופיעה בסבב פעם אחת, כרב-ברירה או ככתיבה
 export const buildRound = (multipleChoice, clozeItems, questionCount, includeWriting = true) => {
@@ -58,22 +58,15 @@ export const buildRound = (multipleChoice, clozeItems, questionCount, includeWri
     return next;
   };
 
-  const total =
-    questionCount === "all"
-      ? choicePool.length +
-        (clozePool.length > 0
-          ? Math.floor(choicePool.length / MULTIPLE_CHOICE_BEFORE_CLOZE)
-          : 0)
-      : questionCount;
+  const total = questionCount === "all" ? Infinity : questionCount;
+  const withCloze = clozePool.length > 0;
 
   const round = [];
   for (let slot = 0; slot < total; slot++) {
-    const isClozeSlot = (slot + 1) % (MULTIPLE_CHOICE_BEFORE_CLOZE + 1) === 0;
-    const [primary, secondary] = isClozeSlot
-      ? [clozePool, choicePool]
-      : [choicePool, clozePool];
-
-    const next = takeFrom(primary, secondary) ?? takeFrom(secondary, primary);
+    const isClozeSlot = withCloze && (slot + 1) % (MULTIPLE_CHOICE_BEFORE_CLOZE + 1) === 0;
+    const next = isClozeSlot
+      ? takeFrom(clozePool, choicePool)
+      : takeFrom(choicePool, clozePool);
     if (!next) break;
     round.push(next);
   }
