@@ -1,6 +1,6 @@
 import SentenceCompletion from "../components/SentenceCompletion";
 
-function SentenceCompletionPage({ translate, language }) {
+function SentenceCompletionPage({ translate, language, onLogin }) {
   return (
     <div className="w-full flex flex-col gap-6 animate-slide-up pb-10">
       <div className="glass-card p-6 md:p-8 text-center border-brand-200 dark:border-brand-900/50">
@@ -11,7 +11,7 @@ function SentenceCompletionPage({ translate, language }) {
           {translate.sentenceCompletion.description}
         </p>
       </div>
-      <SentenceCompletion translate={translate} language={language} />
+      <SentenceCompletion translate={translate} language={language} onLogin={onLogin} />
     </div>
   );
 }

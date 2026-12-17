@@ -16,6 +16,8 @@ const mapRowToQuestion = (row) => ({
   translationFA: row.translation_fa,
   difficulty: row.difficulty,
   topic: row.topic,
+  // האם הבעלים סימן שהשאלה מתאימה גם ככתיבה (תשובה נכונה אחת)
+  allowWriting: row.allow_writing === true,
 });
 
 export function useSentceCompleation() {

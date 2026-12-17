@@ -9,7 +9,9 @@ Guidance for Claude Code in this repository. Section 1 is a map for finding thin
 - **Backend** (`backend/`): Node + **Express 5** API (ES modules), deployed on **Render** → https://neda-api-l3lv.onrender.com (root dir `backend`). Free tier — first request after idle is slow (cold start).
 - **Supabase** (Postgres + Auth + Storage) holds all data. Some features go through the Express API, the rest still query Supabase directly from the browser (see "Who talks to what").
 
-Backend has Vitest API tests (`npm test` in `backend/`); the frontend has none. UI language is Hebrew/Persian, RTL.
+Backend has Vitest API tests (`npm test` in `backend/`); the frontend has none. CI (GitHub Actions) runs frontend lint + build only. UI language is Hebrew/Persian, RTL.
+
+**Issues & specs**: GitHub Issues on `YasharPa/Neda` via `gh`. Specs are written in English with the `GLOSSARY.md` terms; a parent spec issue, then small slices that link to it under "## Parent". Labels: `enhancement` (features), `bug`, and `ready-for-agent` once a spec is complete.
 
 ## Commands
 
@@ -90,13 +92,16 @@ lib/supabase.js          `supabase` (anon, public data) + createUserClient(token
 lib/HttpError.js         class HttpError(status, message)
 lib/paginate.js          paginate(query, {page, limit}) → { data, page, limit, total, hasMore }
 lib/hebrewText.js        normalizeHebrew() — copy of the frontend rule (Pack duplicate check)
+lib/blankWord.js         blankWord(sentence, target) → sentence with "___" or null (Word cloze rules)
 middleware/requireAuth.js  Bearer token → req.user + req.supabase, else HttpError 401
+middleware/optionalAuth.js no Authorization header → guest; otherwise same as requireAuth (invalid token → 401)
 middleware/validation.js   validateId, validateWord, validateDifficulty, validatePagination, validateQuestionResult
 middleware/error.js      HttpError → its status; bad JSON → 400; anything else → log + 500
 middleware/logger.js     "METHOD url status ms"
 routes/       → controllers/        → services/
 signs.js        signsController.js    signsService.js
 packs.js        packsController.js    packsService.js
+cloze.js        clozeController.js    clozeService.js
 words.js        wordsController.js    wordsService.js
 driving.js      drivingController.js  drivingService.js
 ```
@@ -120,6 +125,7 @@ driving.js      drivingController.js  drivingService.js
 | `GET /packs/mine` | ✓ | | `{ data }` [{ pack_id, slug, added_at, newItemCount }] |
 | `GET /packs/:slug` | – | | `{ data }` Pack + `items` by position / 404 |
 | `POST /packs/:slug/add` | ✓ | | 201 `{ data: { added, skipped } }` / 404 |
+| `GET /cloze-sentences` | optional | optionalAuth | `{ data: [{ source: "pack" | "myWords", sourceId, sentence, answer, translation, fullSentence }], skippedMyWords }` (Pack items; with a Bearer token also the user's My Words first, deduped; invalid token → 401) |
 
 Errors are always `{ error: "message" }`.
 
