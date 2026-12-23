@@ -69,7 +69,7 @@ For full local work run both dev servers. CI (GitHub Actions) runs lint + build 
 - **Changing the schema**: write a new file in `supabase/migrations/`, get it run on the live project, then update `supabase/schema.sql` to match. The snapshot describes the live database, not the pending migrations.
 - The loose `supabase/*.sql` files are older or content scripts run by hand (order is written at the top of each).
 - The versions recorded in Supabase's migration history differ from the file names here, so don't run `supabase db push`.
-- **Not applied yet** (checked 2026-12-22): `migrations/20261215120000_add_allow_writing.sql` and then `sentence_completion_writing.sql`. Until they run, no multiple-choice question is offered as Word cloze.
+- **`sentencecompletion.allow_writing`** (suitable for writing) is the owner's decision alone: never set it to `true`, in SQL or in seed rows, without the owner approving that exact sentence. New sentences go in with `false`. The approved ones are listed in `supabase/sentence_completion_writing.sql`.
 
 ## "Where do I change…?"
 

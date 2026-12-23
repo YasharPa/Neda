@@ -1,4 +1,4 @@
--- תמונת מצב של סכמת public במסד החי, נכון ל-2026-12-22.
+-- תמונת מצב של סכמת public במסד החי, נכון ל-2026-12-23.
 -- לקריאה בלבד: הקובץ מתעד מה קיים, ולא מריצים אותו על המסד החי.
 -- שינוי סכמה נכתב כקובץ חדש ב-supabase/migrations, ואחרי שהוא הורץ מעדכנים גם כאן.
 -- אין כאן נתונים. הרשאות (grants) מופיעות רק לפונקציות; הגישה לשורות נקבעת ב-RLS.
@@ -55,7 +55,6 @@ create table public.messaging_phrases (
 create index messaging_phrases_category_idx
   on public.messaging_phrases (category) where is_active;
 
--- העמודה allow_writing (migrations/20261215120000_add_allow_writing.sql) עוד לא קיימת במסד החי
 create table public.sentencecompletion (
   id bigint generated always as identity primary key,
   question text not null,
@@ -69,7 +68,8 @@ create table public.sentencecompletion (
   difficulty text,
   created_at timestamptz not null default now(),
   translation_fa text,
-  topic text
+  topic text,
+  allow_writing boolean not null default false   -- הבעלים אישר את השאלה גם להשלמת מילה
 );
 
 create table public.word_packs (
