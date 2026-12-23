@@ -74,4 +74,3 @@ hooks/
 - `SignCard.jsx`, `SignModal.jsx`, `SignsPage.jsx` still use `gray-*`/`blue-*`, no `dark:` variants and hard-coded Hebrew. Also hard-coded: the "היכנס" button and `border-l-blue-500` info box in `DrivingPage`, the stats link text in `HomePage`. Fix to brand/slate + dark + `translate` keys when touching them.
 - `persian.json` is missing `infoSection.website` and `infoSection.contactSupport`. It also has 13 `statistics.*` keys that `hebrew.json` lacks and no code reads.
 - `useSentcesCompletion.js` / `useSentceCompleation` are misspelled — import them as they are.
-- Nine `drivingAPI` methods have no caller: `addQuestion`, `updateQuestion`, `deleteQuestion`, `bulkImportQuestions`, `uploadImage`, `deleteImage`, `getQuestionsByCategory`, `getSmartNextQuestion`, `getCategories`. The image ones use a `question-images` storage bucket that does not exist in the live project, and `driving_questions` has no write policy, so the admin ones cannot work as they are.
