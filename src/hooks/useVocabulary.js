@@ -1,5 +1,5 @@
 import { useState, useEffect, useContext } from "react";
-import { vocabularyAPI } from "../lib/supabaseClient";
+import { vocabularyAPI } from "../api/vocabulary";
 import { AuthContext } from "../context/AuthContext";
 
 const EMPTY_STATS = {

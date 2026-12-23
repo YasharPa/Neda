@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { packsAPI } from "../lib/supabaseClient";
+import { packsAPI } from "../api/packs";
 import LoadError from "./LoadError";
 import SmallSpinner from "./SmallSpinner";
 import { fillText } from "../lib/fillText";

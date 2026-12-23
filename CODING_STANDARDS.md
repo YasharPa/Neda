@@ -1,6 +1,6 @@
 # Coding standards
 
-Rules for code in this repo, enforced in review (`/code-review`). Hard rules that change how work is done live in `CLAUDE.md` §2; this file is everything else.
+Rules for code in this repo, enforced in review (`/code-review`). Hard rules that change how work is done live in the root, `src/` and `backend/` `CLAUDE.md` files; this file is everything else.
 
 ## Backend
 

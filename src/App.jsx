@@ -1,6 +1,6 @@
 import { Routes, Route, Link, Navigate, useLocation } from "react-router-dom";
 import { useCallback, useEffect, useState } from "react";
-import { vocabularyAPI } from "./lib/supabaseClient";
+import { vocabularyAPI } from "./api/vocabulary";
 import HomePage from "./pages/HomePage";
 import PracticePage from "./pages/PracticePage";
 import StatsPage from "./pages/StatsPage";

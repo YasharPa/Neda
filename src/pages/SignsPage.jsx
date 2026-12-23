@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from "react";
-import { signsAPI } from "../lib/supabaseClient";
+import { signsAPI } from "../api/signs";
 import SignCard from "../components/SignCard";
 import SignModal from "../components/SignModal";
 import LoadingSpinner from "../components/LoadingSpinner";

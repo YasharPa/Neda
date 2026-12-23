@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { packsAPI } from "../lib/supabaseClient";
+import { packsAPI } from "../api/packs";
 import { normalizeHebrew } from "../lib/hebrewText";
 import { primaryBtnClasses } from "../lib/buttonClasses";
 import { fillText } from "../lib/fillText";

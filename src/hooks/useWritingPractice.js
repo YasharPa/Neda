@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
-import { writingAPI, vocabularyAPI } from "../lib/supabaseClient";
+import { writingAPI } from "../api/writing";
+import { vocabularyAPI } from "../api/vocabulary";
 import { shuffleArray } from "../lib/shuffle";
 
 // source: "phrases" (משפטי הודעות) או "myWords" (המילים של המשתמש)

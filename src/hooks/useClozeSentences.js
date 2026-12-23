@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { clozeAPI } from "../lib/supabaseClient";
+import { clozeAPI } from "../api/cloze";
 
 // כמה זמן מחכים לשרת אחרי לחיצה על "התחל", לפני שמתחילים סבב בלי שאלות כתיבה.
 // הטעינה מתחילה כבר כשמסך ההגדרות נפתח, אז בפועל מחכים יותר מזה.

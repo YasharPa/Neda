@@ -1,5 +1,5 @@
 import { createContext, useEffect, useState } from "react";
-import { supabase } from "../lib/supabaseClient";
+import { supabase } from "../api/client";
 
 // eslint-disable-next-line react-refresh/only-export-components
 export const AuthContext = createContext({});
