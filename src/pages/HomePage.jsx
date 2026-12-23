@@ -1,6 +1,8 @@
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
-import { drivingAPI, flashcardsAPI, sentenceCompletionAPI } from "../lib/supabaseClient";
+import { drivingAPI } from "../api/driving";
+import { flashcardsAPI } from "../api/flashcards";
+import { sentenceCompletionAPI } from "../api/sentences";
 import { primaryBtnClasses } from "../lib/buttonClasses";
 
 export default function HomePage({

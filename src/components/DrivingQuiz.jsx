@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from "react";
-import { drivingAPI } from "../lib/supabaseClient";
+import { drivingAPI } from "../api/driving";
 import LoadingSpinner from "./LoadingSpinner";
 import { shuffleArray } from "../lib/shuffle";
 import Speaker from "./Speaker";

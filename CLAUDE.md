@@ -51,7 +51,7 @@ For full local work run both dev servers. CI (GitHub Actions) runs lint + build 
 
 - **Through Express**: `vocabularyAPI` except `getStats`, `drivingAPI.saveQuizResult`, `packsAPI`, `clozeAPI`.
 - **Directly to Supabase from the browser**: `vocabularyAPI.getStats`, the rest of `drivingAPI`, `sentenceCompletionAPI`, `signsAPI` (the backend's `/api/signs` exists but the frontend does not use it yet), `flashcardsAPI`, `writingAPI`, and auth (`AuthContext`).
-- Moving a feature to the backend: add route → controller → service (+ validation), then switch the matching `*API` method in `src/lib/supabaseClient.js` to `apiFetch` and keep its `{ data, error }` return shape.
+- Moving a feature to the backend: add route → controller → service (+ validation), then switch the matching `*API` method in `src/api/` to `apiFetch` and keep its `{ data, error }` return shape.
 
 ## Database
 
@@ -79,7 +79,7 @@ For full local work run both dev servers. CI (GitHub Actions) runs lint + build 
 | New page / route | `src/pages/X.jsx` + `<Route>` in `App.jsx` (+ `TopicCard` in `PracticePage`, card in `HomePage`) |
 | Header / nav / language toggle / footer | `src/App.jsx` |
 | Dark mode, font size | `src/App.jsx` state + `SettingsMenu.jsx` |
-| Any frontend data call | `src/lib/supabaseClient.js` |
+| Any frontend data call | the topic's file in `src/api/` (shared fetch helpers: `src/api/client.js`) |
 | New API endpoint | `backend/routes` → `controllers` → `services`, validation in `middleware/validation.js`, mount in `backend/app.js` |
 | Who may call the API (CORS) | `CORS_ORIGIN` env on Render + `backend/app.js` |
 | Colors / fonts / animations | `tailwind.config.js`; card classes in `src/index.css` |

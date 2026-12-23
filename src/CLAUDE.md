@@ -11,9 +11,17 @@ index.css                Tailwind layers + .glass-card / .glass-card-interactive
 context/AuthContext.jsx  Supabase session → { user, isLoading, signIn, signUp, signOut }
 locales/hebrew.json      UI strings (he)   ┐ same key tree
 locales/persian.json     UI strings (fa)   ┘
-lib/
-  supabaseClient.js      supabase client + apiFetch / publicFetch + ALL data APIs (vocabularyAPI, drivingAPI,
-                         sentenceCompletionAPI, signsAPI, flashcardsAPI, writingAPI, packsAPI, clozeAPI)
+api/                     all data access; import from the topic's file (no index.js)
+  client.js              supabase client, request(), apiFetch() (with token), publicFetch() (without)
+  vocabulary.js          vocabularyAPI — user_words CRUD (Express) + getStats (Supabase)
+  packs.js               packsAPI — Packs list, one Pack, mine, add (Express)
+  cloze.js               clozeAPI — Word cloze items (Express, optional auth)
+  driving.js             drivingAPI — questions, stats, results; saveQuizResult goes through Express
+  signs.js               signsAPI — road signs (Supabase)
+  sentences.js           sentenceCompletionAPI — questions, sessions, stats (Supabase)
+  flashcards.js          flashcardsAPI — sessions, stats (Supabase)
+  writing.js             writingAPI — dictation phrases (Supabase)
+lib/                     pure helpers and speech, no data access
   speech.js              speak()/stopSpeaking(): one utterance at a time, iOS fixes, Google-TTS fallback
   hebrewText.js          normalizeHebrew(), compareWords() — lenient Hebrew comparison (backend has a copy of normalizeHebrew)
   buildRound.js          buildRound() — sentence-completion round: 4 multiple-choice, then 1 Word cloze

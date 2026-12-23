@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo, useRef } from "react";
 import { Link } from "react-router-dom";
 import { useSentceCompleation } from "../hooks/useSentcesCompletion";
 import { useAuth } from "../hooks/useAuth";
-import { sentenceCompletionAPI } from "../lib/supabaseClient";
+import { sentenceCompletionAPI } from "../api/sentences";
 import { shuffleArray } from "../lib/shuffle";
 import { buildRound } from "../lib/buildRound";
 import { useClozeSentences } from "../hooks/useClozeSentences";

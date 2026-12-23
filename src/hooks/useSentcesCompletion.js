@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { sentenceCompletionAPI } from "../lib/supabaseClient";
+import { sentenceCompletionAPI } from "../api/sentences";
 
 const mapRowToQuestion = (row) => ({
   id: row.id,
